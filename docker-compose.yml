@@ -163,8 +163,9 @@ services:
 
   booking-db:
     <<: *postgres
-    # The image's pg_hba.conf allows replication only from localhost; this one also lets the replica in.
-    command: ["postgres", "-c", "hba_file=/etc/postgresql/pg_hba.conf"]
+    # The image's pg_hba.conf allows replication only from localhost; this one also lets the replica in. A transaction
+    # left idle for a minute is ended: while it holds a transaction id, VACUUM removes nothing in the server (TIK-129).
+    command: ["postgres", "-c", "hba_file=/etc/postgresql/pg_hba.conf", "-c", "idle_in_transaction_session_timeout=60s"]
     environment:
       <<: *postgres-env
       POSTGRES_DB: booking_db
