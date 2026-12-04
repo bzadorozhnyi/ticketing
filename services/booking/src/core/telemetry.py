@@ -19,7 +19,7 @@ from opentelemetry.trace import Span, SpanKind, Status, StatusCode
 from opentelemetry.trace.propagation.tracecontext import TraceContextTextMapPropagator
 from sqlalchemy.pool import QueuePool
 
-from core import replication
+from core import replication, vacuum
 from core.db import engine
 from core.logging import trace_id_var
 
@@ -88,6 +88,22 @@ def setup() -> None:
         callbacks=[_retained_wal],
         unit="By",
         description="WAL the primary keeps for a replica that has not confirmed it",
+    )
+    meter.create_observable_gauge(
+        "db.transaction.oldest_open",
+        callbacks=[_oldest_transaction],
+        unit="s",
+        description="How long the oldest transaction holding back VACUUM has been open",
+    )
+    meter.create_observable_gauge(
+        "db.table.dead_rows",
+        callbacks=[_dead_rows],
+        description="Deleted or replaced rows VACUUM has not removed yet",
+    )
+    meter.create_observable_gauge(
+        "db.xid.age",
+        callbacks=[_xid_age],
+        description="Transactions since the oldest row not yet frozen in the database",
     )
 
 
@@ -195,3 +211,19 @@ def _retained_wal(_: CallbackOptions) -> Iterable[Observation]:
     for slot, state in replication.latest.items():
         if state.retained_bytes is not None:
             yield Observation(state.retained_bytes, {"db.replication.slot": slot})
+
+
+def _oldest_transaction(_: CallbackOptions) -> Iterable[Observation]:
+    if vacuum.latest is not None:
+        yield Observation(vacuum.latest.oldest_transaction_seconds)
+
+
+def _dead_rows(_: CallbackOptions) -> Iterable[Observation]:
+    if vacuum.latest is not None:
+        for table, rows in vacuum.latest.dead_rows.items():
+            yield Observation(rows, {"db.table": table})
+
+
+def _xid_age(_: CallbackOptions) -> Iterable[Observation]:
+    if vacuum.latest is not None:
+        yield Observation(vacuum.latest.xid_age)

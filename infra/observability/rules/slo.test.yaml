@@ -349,3 +349,41 @@ tests:
             exp_annotations:
               summary: "booking's replica is not streaming; the primary keeps 3MiB of WAL for it"
               description: "Order reads fail while it is down; a slot without its replica fills the primary's disk"
+
+  # A 2-minute transaction is normal for nothing in booking but does not page; 6 minutes from 3m pages after a minute.
+  - name: a transaction open for over 5 minutes pages, a shorter one does not
+    interval: 1m
+    input_series:
+      - series: 'db_transaction_oldest_open_seconds{job="booking"}'
+        values: '0 120 0 360 420 480 0'
+    alert_rule_test:
+      - alertname: BookingLongTransaction
+        eval_time: 1m
+      - alertname: BookingLongTransaction
+        eval_time: 3m
+      - alertname: BookingLongTransaction
+        eval_time: 4m
+        exp_alerts:
+          - exp_labels: { severity: page }
+            exp_annotations:
+              summary: "A transaction on booking's database server has been open for 7m 0s"
+              description: "VACUUM removes nothing deleted since it began; pg_stat_activity, oldest xact_start with an xid or xmin"
+      - alertname: BookingLongTransaction
+        eval_time: 6m
+
+  # The age passes half of autovacuum_freeze_max_age at 1m and stays there.
+  - name: an xid age over 100 million pages after 10 minutes
+    interval: 1m
+    input_series:
+      - series: 'db_xid_age{job="booking"}'
+        values: '50000000 120000000x15'
+    alert_rule_test:
+      - alertname: BookingXidAgeHigh
+        eval_time: 10m
+      - alertname: BookingXidAgeHigh
+        eval_time: 11m
+        exp_alerts:
+          - exp_labels: { severity: page }
+            exp_annotations:
+              summary: "booking's database is 120M transactions past its oldest unfrozen row"
+              description: "A forced vacuum of every table comes at 200M; look for a long transaction or a slot holding rows back"

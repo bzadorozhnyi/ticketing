@@ -1,6 +1,6 @@
 # Board
 
-Next ticket: TIK-130
+Next ticket: TIK-131
 
 ## In progress
 
@@ -131,3 +131,4 @@ Next ticket: TIK-130
 - [x] TIK-127 Booking, payment, mcp: one retry pause function (the workflow's could overflow), a redundant refund branch and two unused names removed; payment's thorough property run fixed
 - [x] TIK-128 MCP: asked for more than 10 seats, the agent holds none and asks; a stop after 3 refusals was measured and dropped (it gave up on free seats)
 - [x] TIK-129 Booking: a transaction left idle for a minute is ended, so it cannot stop VACUUM (idle-in-transaction timeout)
+- [x] TIK-130 Booking: gauges and alerts for what holds VACUUM back (oldest transaction, dead rows of orders and outbox, xid age)

@@ -281,3 +281,27 @@ groups:
         annotations:
           summary: "booking's replica is not streaming; the primary keeps {{ $value | humanize1024 }}B of WAL for it"
           description: "Order reads fail while it is down; a slot without its replica fills the primary's disk"
+
+  # What keeps VACUUM from removing deleted rows in booking's database. The API process reads both gauges every 15 s
+  # (core/vacuum.py).
+  - name: vacuum
+    rules:
+      # Until it ends, VACUUM removes no row deleted since it began, in any table of the server, and the saga's and
+      # the relay's polls read more dead rows every second. An idle one is ended after a minute (TIK-129), so this is
+      # one that keeps running: a report, a large data change in one transaction, a call that hangs inside one.
+      - alert: BookingLongTransaction
+        expr: max(db_transaction_oldest_open_seconds) > 300
+        for: 1m
+        labels: { severity: page }
+        annotations:
+          summary: "A transaction on booking's database server has been open for {{ $value | humanizeDuration }}"
+          description: "VACUUM removes nothing deleted since it began; pg_stat_activity, oldest xact_start with an xid or xmin"
+      # Autovacuum forces a vacuum of every table at 200 million (autovacuum_freeze_max_age), and near 2 billion the
+      # server refuses writes. Half of the first leaves time to find what keeps rows from being frozen.
+      - alert: BookingXidAgeHigh
+        expr: max(db_xid_age) > 100e6
+        for: 10m
+        labels: { severity: page }
+        annotations:
+          summary: "booking's database is {{ $value | humanize }} transactions past its oldest unfrozen row"
+          description: "A forced vacuum of every table comes at 200M; look for a long transaction or a slot holding rows back"
