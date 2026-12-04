@@ -94,6 +94,10 @@ class ReplicationSettings(BaseModel):
     PROBE_INTERVAL_SECONDS: float = 5
 
 
+class VacuumSettings(BaseModel):
+    PROBE_INTERVAL_SECONDS: float = 15
+
+
 class FaultSettings(BaseModel):
     CRASH_RATE: float = 0
 
@@ -106,6 +110,7 @@ class Settings(BaseSettings):
     # they go to DB.
     DB_REPLICA: DBSettings | None = None
     REPLICATION: ReplicationSettings = ReplicationSettings()
+    VACUUM: VacuumSettings = VacuumSettings()
     LOGGING: LoggingSettings = LoggingSettings()
     RABBITMQ: RabbitMQSettings = RabbitMQSettings()
     OUTBOX: OutboxSettings = OutboxSettings()

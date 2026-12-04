@@ -6,7 +6,7 @@ from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException
 
-from core import replication
+from core import replication, vacuum
 from core.exceptions import AppException
 from core.health import router as health_router
 from core.logging import configure_logging
@@ -26,20 +26,26 @@ configure_logging()
 
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncGenerator[None]:
-    """Background job, only with a replica: the probe in core/replication.py."""
-    if settings.DB_REPLICA is None:
-        yield
-        return
+    """Background jobs: the probe in core/vacuum.py, and with a replica the one in
+    core/replication.py."""
     stop = asyncio.Event()
-    probe = asyncio.create_task(
-        replication.run(
-            interval=settings.REPLICATION.PROBE_INTERVAL_SECONDS,
-            stop=stop,
+    probes = [
+        asyncio.create_task(
+            vacuum.run(interval=settings.VACUUM.PROBE_INTERVAL_SECONDS, stop=stop)
         )
-    )
+    ]
+    if settings.DB_REPLICA is not None:
+        probes.append(
+            asyncio.create_task(
+                replication.run(
+                    interval=settings.REPLICATION.PROBE_INTERVAL_SECONDS,
+                    stop=stop,
+                )
+            )
+        )
     yield
     stop.set()
-    await probe
+    await asyncio.gather(*probes)
 
 
 # No spans per dependency or serialization: instrumentation lives at the edges.

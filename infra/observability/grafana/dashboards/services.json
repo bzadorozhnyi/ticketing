@@ -559,6 +559,105 @@
           "legendFormat": "{{source}} {{reason}}"
         }
       ]
+    },
+    {
+      "type": "row",
+      "title": "VACUUM (booking)",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 44
+      },
+      "panels": []
+    },
+    {
+      "type": "timeseries",
+      "title": "Oldest transaction holding VACUUM back",
+      "description": "While it is open, VACUUM removes no row deleted since it began, in any table of the server. An idle one ends after a minute.",
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 45
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max(db_transaction_oldest_open_seconds)",
+          "legendFormat": "open for"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Dead rows in the polled tables",
+      "description": "Deleted or replaced rows not yet removed; the saga reads orders' and the relay outbox's through them on every poll.",
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 45
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max by (db_table) (db_table_dead_rows)",
+          "legendFormat": "{{db_table}}"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Transactions since the oldest unfrozen row",
+      "description": "Autovacuum forces a vacuum of every table at 200M; near 2 billion the server refuses writes.",
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 45
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max(db_xid_age)",
+          "legendFormat": "xid age"
+        }
+      ]
     }
   ]
 }
