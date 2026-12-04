@@ -24,6 +24,10 @@ spec:
   # (ADR 0012). With both replicas gone, writes wait for one to return; the operator promotes no replica that may
   # lack a confirmed commit.
   postgresql:
+    # A transaction left idle for a minute is ended: while it holds a transaction id, VACUUM removes nothing in the
+    # server, and the saga's and the relay's polls read more of the dead rows each second (TIK-129).
+    parameters:
+      idle_in_transaction_session_timeout: "60s"
     synchronous:
       method: any
       # Chosen for 2 replicas. With N replicas and number W, writes go on with up to N - W replicas down, and a

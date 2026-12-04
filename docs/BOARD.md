@@ -130,4 +130,5 @@ Next ticket: TIK-131
 - [x] TIK-126 Seat-hold: a repeat by the holder answers 409 already_held_by_you with the hold ids; MCP turns it into the hold to use (M11)
 - [x] TIK-127 Booking, payment, mcp: one retry pause function (the workflow's could overflow), a redundant refund branch and two unused names removed; payment's thorough property run fixed
 - [x] TIK-128 MCP: asked for more than 10 seats, the agent holds none and asks; a stop after 3 refusals was measured and dropped (it gave up on free seats)
+- [x] TIK-129 Booking: a transaction left idle for a minute is ended, so it cannot stop VACUUM (idle-in-transaction timeout)
 - [x] TIK-130 Booking: gauges and alerts for what holds VACUUM back (oldest transaction, dead rows of orders and outbox, xid age)
