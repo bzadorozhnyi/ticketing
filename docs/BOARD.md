@@ -1,6 +1,6 @@
 # Board
 
-Next ticket: TIK-131
+Next ticket: TIK-132
 
 ## In progress
 
@@ -132,3 +132,4 @@ Next ticket: TIK-131
 - [x] TIK-128 MCP: asked for more than 10 seats, the agent holds none and asks; a stop after 3 refusals was measured and dropped (it gave up on free seats)
 - [x] TIK-129 Booking: a transaction left idle for a minute is ended, so it cannot stop VACUUM (idle-in-transaction timeout)
 - [x] TIK-130 Booking: gauges and alerts for what holds VACUUM back (oldest transaction, dead rows of orders and outbox, xid age)
+- [x] TIK-131 Booking, payment: what the saga's poll and the check of charges cost as history grows, measured; nothing to change
