@@ -1,6 +1,6 @@
 # Board
 
-Next ticket: TIK-132
+Next ticket: TIK-133
 
 ## In progress
 
@@ -133,3 +133,4 @@ Next ticket: TIK-132
 - [x] TIK-129 Booking: a transaction left idle for a minute is ended, so it cannot stop VACUUM (idle-in-transaction timeout)
 - [x] TIK-130 Booking: gauges and alerts for what holds VACUUM back (oldest transaction, dead rows of orders and outbox, xid age)
 - [x] TIK-131 Booking, payment: what the saga's poll and the check of charges cost as history grows, measured; nothing to change
+- [x] TIK-132 Booking: lock_timeout, statement_timeout and a shorter wait for the pool, so a locked table cannot take the whole API

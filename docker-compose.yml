@@ -240,6 +240,8 @@ services:
       DB__HOST: booking-db
       RABBITMQ__HOST: rabbitmq
       OTEL_SERVICE_NAME: booking-relay
+      DB__LOCK_TIMEOUT_SECONDS: 0
+      DB__STATEMENT_TIMEOUT_SECONDS: 0
     restart: on-failure
     depends_on:
       booking-migrate: { condition: service_completed_successfully }
@@ -254,6 +256,8 @@ services:
       DB__HOST: booking-db
       RABBITMQ__HOST: rabbitmq
       OTEL_SERVICE_NAME: booking-saga
+      DB__LOCK_TIMEOUT_SECONDS: 0
+      DB__STATEMENT_TIMEOUT_SECONDS: 0
     restart: on-failure
     depends_on:
       booking-migrate: { condition: service_completed_successfully }
@@ -271,6 +275,8 @@ services:
       DB__HOST: booking-db
       RABBITMQ__HOST: rabbitmq
       OTEL_SERVICE_NAME: booking-temporal-worker
+      DB__LOCK_TIMEOUT_SECONDS: 0
+      DB__STATEMENT_TIMEOUT_SECONDS: 0
     restart: on-failure
     depends_on:
       booking-migrate: { condition: service_completed_successfully }

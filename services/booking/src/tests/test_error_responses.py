@@ -133,6 +133,8 @@ async def test_a_database_refusing_the_login_returns_503(
         ("08006", True),
         ("40001", False),
         ("23505", False),
+        ("55P03", False),
+        ("57014", False),
     ],
     ids=[
         "shutdown",
@@ -142,6 +144,8 @@ async def test_a_database_refusing_the_login_returns_503(
         "connection-failure",
         "serialization",
         "unique",
+        "lock-timeout",
+        "statement-timeout",
     ],
 )
 async def test_is_connection_error_by_sqlstate(db_session, sqlstate, expected):

@@ -14,6 +14,9 @@ from tests.helpers.env import load_dotenv_into_environ
 
 load_dotenv_into_environ(".env.test", "../.env.test")
 os.environ["DB__NAME"] = "testing_booking_e2e_db"
+# Tests that queue requests on a lock test its order, not how fast the machine is.
+os.environ["DB__LOCK_TIMEOUT_SECONDS"] = "30"
+os.environ["DB__STATEMENT_TIMEOUT_SECONDS"] = "30"
 
 from tests.helpers.spans import SPANS, record_spans  # noqa: E402
 

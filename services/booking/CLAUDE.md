@@ -75,6 +75,16 @@ In the cluster CloudNativePG runs the primary (`booking-db-rw`) and two replicas
 - Tests: `get_replica_session` is overridden like `get_session`; the `lagging_replica` fixture gives it another
   connection, which does not see the test's uncommitted order, as a lagging replica does not.
 
+## Database limits
+
+A lock held by someone else costs a request, not the pool. Every session starts with `lock_timeout`
+(`DB__LOCK_TIMEOUT_SECONDS`, 1) and `statement_timeout` (`DB__STATEMENT_TIMEOUT_SECONDS`, 5), and a request waits
+`DB__POOL_TIMEOUT_SECONDS` (5) for a connection. Each ends in a 503 (`is_timeout` in `core/db.py`); a repeat of
+`POST /orders` is safe by its key. The gateway waits 10 s, so booking answers first.
+- The saga, the relay and the Temporal worker set both timeouts to 0 (compose, `infra/k8s/apps/booking.yaml`): nobody
+  queues behind them, and a payment reply is meant to wait for the worker on its order. Migrations have their own engine.
+- A timed out read of the replica answers 503 and does not go to the primary, which would then carry the replica's load.
+
 ## Temporal (experiment)
 
 See ADR 0018. A second engine for the purchase saga, beside `SagaRunner`, which stays the default and is not removed.
