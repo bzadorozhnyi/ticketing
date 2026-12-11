@@ -13,6 +13,11 @@ class DBSettings(BaseModel):
     PORT: int = 5432
     CONNECT_TIMEOUT_SECONDS: float = 5
     POOL_PRE_PING: bool = True
+    # The wait for a connection of the pool, then Postgres's own limits on each
+    # statement; 0 turns either of the last two off.
+    POOL_TIMEOUT_SECONDS: float = 5
+    LOCK_TIMEOUT_SECONDS: float = 1
+    STATEMENT_TIMEOUT_SECONDS: float = 5
 
     @property
     def url(self) -> str:

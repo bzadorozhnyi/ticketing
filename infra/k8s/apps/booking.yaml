@@ -84,6 +84,11 @@ spec:
           env:
             - name: OTEL_SERVICE_NAME
               value: booking-saga
+            # Nobody waits for this process, and it holds one connection: it waits for a lock as long as it takes.
+            - name: DB__LOCK_TIMEOUT_SECONDS
+              value: "0"
+            - name: DB__STATEMENT_TIMEOUT_SECONDS
+              value: "0"
             - name: DB__USER
               valueFrom: { secretKeyRef: { name: booking-db-app, key: username } }
             - name: DB__PASS
@@ -120,6 +125,11 @@ spec:
           env:
             - name: OTEL_SERVICE_NAME
               value: booking-relay
+            # Nobody waits for this process, and it holds one connection: it waits for a lock as long as it takes.
+            - name: DB__LOCK_TIMEOUT_SECONDS
+              value: "0"
+            - name: DB__STATEMENT_TIMEOUT_SECONDS
+              value: "0"
             - name: DB__USER
               valueFrom: { secretKeyRef: { name: booking-db-app, key: username } }
             - name: DB__PASS
