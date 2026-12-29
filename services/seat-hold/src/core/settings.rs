@@ -126,6 +126,8 @@ impl Default for HoldSettings {
 pub struct Settings {
     #[serde(default = "default_port")]
     pub port: u16,
+    #[serde(default = "default_internal_port")]
+    pub internal_port: u16,
     pub db: DbSettings,
     #[serde(default)]
     pub pool: PoolSettings,
@@ -148,6 +150,10 @@ impl Settings {
 
 fn default_port() -> u16 {
     8000
+}
+
+fn default_internal_port() -> u16 {
+    8001
 }
 
 fn default_db_port() -> u16 {

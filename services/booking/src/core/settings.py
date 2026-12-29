@@ -60,7 +60,7 @@ class OutboxSettings(BaseModel):
 
 
 class UpstreamSettings(BaseModel):
-    SEAT_HOLD_URL: str = "http://seat-hold:8000"
+    SEAT_HOLD_URL: str = "http://seat-hold:8001"  # its internal port
     CATALOG_URL: str = "http://catalog:8000"
     CONNECT_TIMEOUT_SECONDS: float = 1
     TIMEOUT_SECONDS: float = 3

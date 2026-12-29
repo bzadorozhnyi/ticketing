@@ -52,7 +52,8 @@ docker compose up -d --wait --build              # db -> seat-hold-migrate -> se
 | `HOLDS__IDEMPOTENCY_RETENTION_SECONDS` | 86400 | how long a used `Idempotency-Key` is remembered |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | none | OTLP/HTTP collector; without it nothing is exported |
 | `OTEL_SERVICE_NAME` | `unknown_service` | `seat-hold` in compose |
-| `PORT` | 8000 | listening port |
+| `PORT` | 8000 | listening port: `/api`, `/health`, `/ready` and, until TIK-134 is done, `/internal` |
+| `INTERNAL_PORT` | 8001 | `/internal` only, for booking's saga |
 | `LOGGING__FORMAT` | `JSON` | `JSON` or `PRETTY` |
 | `LOGGING__LEVEL` | `INFO` | `ERROR`, `WARN`, `INFO`, `DEBUG`, `TRACE` |
 
@@ -91,9 +92,9 @@ docker compose up -d --wait --build              # db -> seat-hold-migrate -> se
   rolls it back, so it can be tried again. The same key with another request gets 422.
 - `GET /internal/v1/holds/{hold_id}`, `POST .../extend` and `.../confirm` are for booking. The gateway does not route `/internal`:
   a client must not confirm a hold without paying. Both are safe to repeat, and both answer 409 when the hold is gone.
-  In the cluster a `NetworkPolicy` lets only the gateway, mcp and booking-saga reach this service at all (ADR 0019); the
-  policy matches a port, not a path, so it does not keep the gateway or mcp off `/internal`. TIK-134 moves `/internal`
-  to a port of its own so only booking-saga can reach it.
+  They have a port of their own, 8001, which in the cluster only booking-saga may reach (ADR 0019): a `NetworkPolicy`
+  matches a port, not a path. 8000 serves them too for one release, since booking reads any 404 as "no such hold" and
+  fails the order: they leave it only once every booking-saga that runs calls 8001.
 - Only the first `extend` adds time (`extended_at`); later ones return the time left. A declined card keeps the hold, but new
   orders cannot keep a seat for ever: a hold lasts at most `TTL_SECONDS` plus `PAYMENT_TTL_SECONDS`. Taking over an expired
   seat clears the mark.

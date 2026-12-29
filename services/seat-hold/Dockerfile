@@ -37,6 +37,6 @@ COPY --from=builder /app/target/release/seat-hold /app/target/release/migrate /u
 
 USER app
 
-EXPOSE 8000
+EXPOSE 8000 8001
 
 CMD ["seat-hold"]

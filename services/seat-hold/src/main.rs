@@ -1,6 +1,6 @@
 use std::error::Error;
 
-use seat_hold::app::build_app;
+use seat_hold::app::{AppState, build_app, build_internal_app};
 use seat_hold::core::db::build_pool;
 use seat_hold::core::logging;
 use seat_hold::core::settings::Settings;
@@ -27,14 +27,23 @@ async fn main() -> Result<(), Box<dyn Error + Send + Sync>> {
     );
     let cleanup_job = tokio::spawn(cleanup_job::run(cleanup, settings.holds.cleanup_interval));
 
-    let app = build_app(db, settings.holds);
-    let listener = TcpListener::bind(("0.0.0.0", settings.port)).await?;
-    let terminate = signal(SignalKind::terminate())?;
+    let state = AppState {
+        db,
+        holds: settings.holds,
+    };
+    let public_listener = TcpListener::bind(("0.0.0.0", settings.port)).await?;
+    let internal_listener = TcpListener::bind(("0.0.0.0", settings.internal_port)).await?;
+    let public = axum::serve(public_listener, build_app(state.clone()))
+        .with_graceful_shutdown(shutdown_signal(signal(SignalKind::terminate())?));
+    let internal = axum::serve(internal_listener, build_internal_app(state))
+        .with_graceful_shutdown(shutdown_signal(signal(SignalKind::terminate())?));
 
-    tracing::info!(port = settings.port, "Seat-hold started");
-    axum::serve(listener, app)
-        .with_graceful_shutdown(shutdown_signal(terminate))
-        .await?;
+    tracing::info!(
+        port = settings.port,
+        internal_port = settings.internal_port,
+        "Seat-hold started"
+    );
+    tokio::try_join!(public, internal)?;
     cleanup_job.abort();
     telemetry.shutdown();
     tracing::info!("Seat-hold stopped");

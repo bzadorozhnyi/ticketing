@@ -6,7 +6,7 @@ Next ticket: TIK-137
 - [ ] TIK-136 Infra: network policies that hold under load; kindnet fails open when it cannot keep up. Limits raised; left: repeat the attack after hours of uptime
 
 ## To do
-- [ ] TIK-134 Seat-hold: serve `/internal` on a separate port so a NetworkPolicy can allow only booking-saga
+- [ ] TIK-134 Seat-hold: serve `/internal` on a separate port so a NetworkPolicy can allow only booking-saga. Done: both ports serve it, booking calls 8001. Left: remove it from 8000
 - [ ] TIK-135 A signed internal token the services verify, to limit a compromised gateway or mcp (decide after TIK-134)
 
 ## Done
