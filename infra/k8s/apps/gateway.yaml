@@ -36,6 +36,8 @@ spec:
               value: gateway
             - name: AUTH__JWT_SECRET
               valueFrom: { secretKeyRef: { name: gateway, key: jwt-secret } }
+            - name: AUTH__USER_TOKEN_KEY
+              valueFrom: { secretKeyRef: { name: user-token-key, key: private } }
             # The limits must fit the memory limit below, or a spike gets the pod OOMKilled with every
             # connection on it. Measured in kind: ~20 KiB per open connection, ~10 MiB at rest; 4,000
             # connections plus 1,000 requests sending 64 KiB bodies peaked at 170 MiB. Worst case:

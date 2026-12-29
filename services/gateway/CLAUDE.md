@@ -17,6 +17,7 @@ src/
   resilience/      calls to upstreams: breaker.rs, retry.rs, rotation.rs (the client, replaced every pool max age)
   telemetry/       OpenTelemetry: init.rs (providers, the tracer), metrics.rs (every instrument), method.rs,
                    request.rs (server span and request metrics), upstream.rs (a span per attempt, traceparent)
+  user_token.rs    signs the user for the services (ADR 0020)
   auth.rs  errors.rs  settings.rs  logging.rs  shutdown.rs
 ```
 
@@ -26,7 +27,8 @@ All commands from `services/gateway/`:
 
 ```
 docker compose run --rm -d -p 8001:8000 catalog  # from the repo root; publishes catalog for a local gateway
-export AUTH__JWT_SECRET=local-dev-secret-with-at-least-32-bytes UPSTREAMS__CATALOG_URL=http://localhost:8001 UPSTREAMS__SEAT_HOLD_URL=http://localhost:8004 UPSTREAMS__BOOKING_URL=http://localhost:8002
+export AUTH__JWT_SECRET=local-dev-secret-with-at-least-32-bytes AUTH__USER_TOKEN_KEY=MC4CAQAwBQYDK2VwBCIEIPX8wwReo1vKsgSCCqhptx/YJUbjF/kPyjQEh0ZeHvSe
+export UPSTREAMS__CATALOG_URL=http://localhost:8001 UPSTREAMS__SEAT_HOLD_URL=http://localhost:8004 UPSTREAMS__BOOKING_URL=http://localhost:8002
 cargo run --bin gateway
 cargo run --bin issue-token -- user-1            # prints a token valid for 15 minutes
 docker compose up -d --wait valkey                # from the repo root; the rate limit tests need it on localhost:6379
@@ -51,6 +53,7 @@ Read from the environment with the `config` crate; a wrong value stops the start
 | Variable | Default | Meaning |
 |---|---|---|
 | `AUTH__JWT_SECRET` | required | HS256 secret, at least 32 bytes |
+| `AUTH__USER_TOKEN_KEY` | required | Ed25519 private key that signs the user for the services: PKCS#8 DER in base64 (`openssl genpkey -algorithm ed25519 -outform DER \| base64`) |
 | `UPSTREAMS__CATALOG_URL` | required | catalog base URL |
 | `UPSTREAMS__SEAT_HOLD_URL` | required | seat-hold base URL |
 | `UPSTREAMS__BOOKING_URL` | required | booking base URL |
@@ -125,6 +128,8 @@ Read from the environment with the `config` crate; a wrong value stops the start
 - Every `/api` route needs a token (HS256, `exp` and `sub` required). A public route is an explicit exception:
   it is added in `app.rs` outside the `protected` router. `/health` and `/ready` are public.
 - Upstreams trust `X-User-Id`: it comes from the token `sub`; the client's value and the `Authorization` header never pass.
+- Holds, orders and `/mcp` also get `X-User-Token`, the user signed with `AUTH__USER_TOKEN_KEY` for one minute (ADR 0020). catalog
+  does not need it and never gets it. It is signed once per request, so a retry sends the same token.
 - A trace always starts here. Client `traceparent` and `tracestate` are dropped.
 - Telemetry (ADR 0006): a server span per request, named by method and route template, and a client span per attempt
   to an upstream (named by method, the upstream in `server.address`), so a retry shows as a second attempt; the upstream

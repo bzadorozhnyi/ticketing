@@ -19,6 +19,7 @@ pub enum ErrorCode {
     CircuitOpen,
     GatewayTimeout,
     HttpError,
+    InternalError,
     NotFound,
     Overloaded,
     PayloadTooLarge,
@@ -37,6 +38,7 @@ impl ErrorCode {
             Self::CircuitOpen => "circuit_open",
             Self::GatewayTimeout => "gateway_timeout",
             Self::HttpError => "http_error",
+            Self::InternalError => "internal_error",
             Self::NotFound => "not_found",
             Self::Overloaded => "overloaded",
             Self::PayloadTooLarge => "payload_too_large",
@@ -64,6 +66,8 @@ struct ErrorOut {
 pub enum GatewayError {
     #[error("Authentication required")]
     Unauthorized,
+    #[error("Failed to sign the user for the upstream")]
+    UserNotSigned,
     #[error("Not found")]
     NotFound,
     #[error("Request body is too large")]
@@ -94,6 +98,7 @@ impl GatewayError {
             }
             Self::BulkheadFull | Self::Overloaded => Some(BUSY_RETRY_AFTER),
             Self::Unauthorized
+            | Self::UserNotSigned
             | Self::NotFound
             | Self::PayloadTooLarge
             | Self::UnreadableBody
@@ -106,6 +111,7 @@ impl GatewayError {
     fn status_and_code(&self) -> (StatusCode, ErrorCode) {
         match self {
             Self::Unauthorized => (StatusCode::UNAUTHORIZED, ErrorCode::Unauthorized),
+            Self::UserNotSigned => (StatusCode::INTERNAL_SERVER_ERROR, ErrorCode::InternalError),
             Self::NotFound => (StatusCode::NOT_FOUND, ErrorCode::NotFound),
             Self::PayloadTooLarge => (StatusCode::PAYLOAD_TOO_LARGE, ErrorCode::PayloadTooLarge),
             Self::UnreadableBody => (StatusCode::BAD_REQUEST, ErrorCode::HttpError),

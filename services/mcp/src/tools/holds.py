@@ -26,7 +26,7 @@ async def hold_seats(ctx: ToolContext, event_id: str, seat_ids: list[str]) -> Ho
     fewer will do.
     """
     status, body = await upstreams_of(ctx).seat_hold.hold(
-        user_id=user_of(ctx), event_id=event_id, seat_ids=seat_ids
+        user=user_of(ctx), event_id=event_id, seat_ids=seat_ids
     )
     if status == 201:
         return Hold(**body)
@@ -52,5 +52,5 @@ async def release_hold(ctx: ToolContext, hold_id: str) -> Released:
     Safe to repeat; a hold that is already gone counts as released. A sold seat stays
     sold.
     """
-    await upstreams_of(ctx).seat_hold.release(user_id=user_of(ctx), hold_id=hold_id)
+    await upstreams_of(ctx).seat_hold.release(user=user_of(ctx), hold_id=hold_id)
     return Released(hold_id=hold_id, released=True)

@@ -13,6 +13,7 @@ from clients.catalog import CatalogClient
 from clients.seat_hold import SeatHoldClient
 from core.http import HttpClient
 from core.settings import settings
+from core.user import User
 
 INSTRUCTIONS = """\
 Tools to find events and buy tickets for the signed-in user. A purchase is: find an
@@ -85,13 +86,14 @@ def upstreams_of(ctx: ToolContext) -> Upstreams:
     return ctx.request_context.lifespan_context
 
 
-def user_of(ctx: ToolContext) -> str:
-    """The user the gateway authenticated: it sets X-User-Id from the token and drops
-    the token, so this server never sees one.
+def user_of(ctx: ToolContext) -> User:
+    """The user the gateway authenticated. It drops the client's token and sends its
+    own, signed for the services behind it, which this server only passes on.
     """
-    user_id = (ctx.headers or {}).get("x-user-id")
+    headers = ctx.headers or {}
+    user_id = headers.get("x-user-id")
     if not user_id:
         raise ToolError(
             "Not signed in: call this server through the gateway with a token."
         )
-    return user_id
+    return User(id=user_id, token=headers.get("x-user-token"))

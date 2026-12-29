@@ -4,9 +4,9 @@ Next ticket: TIK-137
 
 ## In progress
 - [ ] TIK-136 Infra: network policies that hold under load; kindnet fails open when it cannot keep up. Limits raised; left: repeat the attack after hours of uptime
+- [ ] TIK-135 The gateway signs the user, booking and seat-hold check it, so a compromised mcp cannot name any user (ADR 0020). Sent since release 1; left: require it
 
 ## To do
-- [ ] TIK-135 A signed internal token the services verify, to limit a compromised gateway or mcp (to decide)
 
 ## Done
 - [x] TIK-134 Seat-hold: `/internal` on a port of its own, which only booking-saga may reach

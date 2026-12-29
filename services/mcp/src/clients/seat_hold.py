@@ -1,6 +1,7 @@
 from typing import Any
 
 from core.http import HttpClient
+from core.user import User
 
 
 class SeatHoldClient:
@@ -8,20 +9,20 @@ class SeatHoldClient:
         self.http = http
 
     async def hold(
-        self, *, user_id: str, event_id: str, seat_ids: list[str]
+        self, *, user: User, event_id: str, seat_ids: list[str]
     ) -> tuple[int, dict[str, Any]]:
         status, body, _ = await self.http.request(
             method="POST",
             path="/api/v1/holds",
-            headers={"X-User-Id": user_id},
+            headers=user.headers,
             json={"event_id": event_id, "seat_ids": seat_ids},
         )
         return status, body
 
-    async def release(self, *, user_id: str, hold_id: str) -> int:
+    async def release(self, *, user: User, hold_id: str) -> int:
         status, _, _ = await self.http.request(
             method="DELETE",
             path=f"/api/v1/holds/{hold_id}",
-            headers={"X-User-Id": user_id},
+            headers=user.headers,
         )
         return status

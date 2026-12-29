@@ -23,7 +23,11 @@ pub struct Claims {
 }
 
 #[derive(Clone, Debug)]
-pub struct AuthenticatedUser(pub HeaderValue);
+pub struct AuthenticatedUser {
+    pub id: HeaderValue,
+    /// The user signed for the services; only on routes whose upstream needs it.
+    pub token: Option<HeaderValue>,
+}
 
 #[derive(Clone)]
 pub struct TokenVerifier {
@@ -46,9 +50,9 @@ impl TokenVerifier {
 
     fn verify(&self, token: &str) -> Result<AuthenticatedUser, TokenError> {
         let claims = decode::<Claims>(token, &self.key, &self.validation)?.claims;
-        let user_id = HeaderValue::try_from(claims.sub)
+        let id = HeaderValue::try_from(claims.sub)
             .map_err(|_| TokenError::from(jsonwebtoken::errors::ErrorKind::InvalidSubject))?;
-        Ok(AuthenticatedUser(user_id))
+        Ok(AuthenticatedUser { id, token: None })
     }
 }
 

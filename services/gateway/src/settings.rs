@@ -203,11 +203,13 @@ impl Default for LimitSettings {
     }
 }
 
-/// No `Debug` here or on `Settings`: the secret must not be printable by accident.
+/// No `Debug` here or on `Settings`: the secrets must not be printable by accident.
 #[derive(Clone, Deserialize)]
 pub struct AuthSettings {
     #[serde(deserialize_with = "jwt_secret")]
     pub jwt_secret: String,
+    /// An Ed25519 private key (PKCS#8 DER in base64) that signs the user for the services.
+    pub user_token_key: String,
 }
 
 #[derive(Clone, Deserialize)]

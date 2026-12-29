@@ -22,6 +22,7 @@ use crate::upstream::Upstream;
 const TRACEPARENT: HeaderName = HeaderName::from_static("traceparent");
 const TRACESTATE: HeaderName = HeaderName::from_static("tracestate");
 const X_USER_ID: HeaderName = HeaderName::from_static("x-user-id");
+const X_USER_TOKEN: HeaderName = HeaderName::from_static("x-user-token");
 const HOP_BY_HOP: [HeaderName; 9] = [
     CONNECTION,
     HeaderName::from_static("keep-alive"),
@@ -98,8 +99,12 @@ fn request_headers(mut headers: HeaderMap, user: Option<AuthenticatedUser>) -> H
     headers.remove(TRACEPARENT);
     headers.remove(TRACESTATE);
     headers.remove(X_USER_ID);
-    if let Some(AuthenticatedUser(user_id)) = user {
-        headers.insert(X_USER_ID, user_id);
+    headers.remove(X_USER_TOKEN);
+    if let Some(user) = user {
+        headers.insert(X_USER_ID, user.id);
+        if let Some(token) = user.token {
+            headers.insert(X_USER_TOKEN, token);
+        }
     }
     headers
 }
@@ -131,9 +136,11 @@ mod tests {
     fn a_client_cannot_claim_a_user_on_a_public_route() {
         let mut headers = HeaderMap::new();
         headers.insert(X_USER_ID, HeaderValue::from_static("admin"));
+        headers.insert(X_USER_TOKEN, HeaderValue::from_static("admin"));
 
         let forwarded = request_headers(headers, None);
 
         assert!(!forwarded.contains_key(X_USER_ID));
+        assert!(!forwarded.contains_key(X_USER_TOKEN));
     }
 }

@@ -20,6 +20,7 @@ NETWORK = "bench"
 STACK_NETWORK = "ticketing_default"
 STACK_CONTAINERS = ("ticketing-catalog-1", "ticketing-catalog-db-1")
 SECRET = "benchmark-secret-with-at-least-32-bytes"
+DEV_USER_TOKEN_KEY = "MC4CAQAwBQYDK2VwBCIEIPX8wwReo1vKsgSCCqhptx/YJUbjF/kPyjQEh0ZeHvSe"
 IMAGES = {"rust": "ticketing/gateway", "python": "ticketing/bench-python-proxy"}
 PROXY_CPUS = {1: "0", 2: "0-1"}
 UPSTREAM_CPUS = "2-3"
@@ -79,7 +80,7 @@ def start_proxy(
     docker(
         "run", "-d", "--rm", "--name", name, "--network", network, *ports,
         "--cpuset-cpus", PROXY_CPUS[cpus], "--memory", "512m", "--log-driver", "none",
-        "-e", f"AUTH__JWT_SECRET={SECRET}", "-e", f"UPSTREAMS__CATALOG_URL={upstream}", "-e", f"UPSTREAMS__SEAT_HOLD_URL={upstream}", "-e", f"UPSTREAMS__BOOKING_URL={upstream}",
+        "-e", f"AUTH__JWT_SECRET={SECRET}", "-e", f"AUTH__USER_TOKEN_KEY={DEV_USER_TOKEN_KEY}", "-e", f"UPSTREAMS__CATALOG_URL={upstream}", "-e", f"UPSTREAMS__SEAT_HOLD_URL={upstream}", "-e", f"UPSTREAMS__BOOKING_URL={upstream}",
         "-e", f"WORKERS={cpus}", IMAGES[kind],
     )  # fmt: skip
     return name

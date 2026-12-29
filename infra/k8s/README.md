@@ -30,7 +30,8 @@ Services trust `X-User-Id` and `/internal` trusts its caller, so `policies/` let
 the pods that call it, with everything else denied (ADR 0019). Callers are matched by the `app` label, Jobs by
 `batch.kubernetes.io/job-name`, booking's Postgres by `cnpg.io/cluster`, and Envoy by its owning-gateway labels. The
 gateway's JWT secret is not in the repository: `deploy.sh` generates a random one in the cluster the first time, like
-the edge certificate, so reading the repository does not let anyone forge a token. A cluster that still holds the old
+the edge certificate, so reading the repository does not let anyone forge a token. The key the gateway signs the user
+with (Secret `user-token-key`, ADR 0020) is made the same way. A cluster that still holds the old
 fixed secret keeps it (the generation runs only when the Secret is absent); `kubectl -n ticketing delete secret
 gateway` once, then deploy, replaces it with a random one. The policies are ingress-only, an L4 rule sees a port not a
 path, and compose has no equivalent: what this does and does not close is in ADR 0019.
