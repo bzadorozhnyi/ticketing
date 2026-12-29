@@ -9,3 +9,4 @@ pub mod shutdown;
 pub mod telemetry;
 pub mod time;
 pub mod user;
+pub mod user_token;

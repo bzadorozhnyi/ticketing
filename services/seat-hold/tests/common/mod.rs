@@ -5,3 +5,4 @@ pub mod db;
 pub mod factories;
 pub mod service;
 pub mod telemetry;
+pub mod user_token;

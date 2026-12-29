@@ -14,6 +14,7 @@ from main import app
 from orders.models.order import FailureReason, Order, OrderStatus, SagaStep
 from orders.models.payment_token import OrderPaymentToken
 from orders.use_cases.create_order import request_fingerprint
+from tests.helpers.user_token import user_token
 
 pytestmark = pytest.mark.anyio
 
@@ -22,7 +23,8 @@ USER = "user-1"
 
 
 def headers(key: str | None = "key-1", user: str | None = USER) -> dict[str, str]:
-    values = {"Idempotency-Key": key, "X-User-Id": user}
+    token = None if user is None else user_token(user)
+    values = {"Idempotency-Key": key, "X-User-Token": token}
     return {name: value for name, value in values.items() if value is not None}
 
 
@@ -257,7 +259,7 @@ async def unreachable_replica():
 
 
 async def get_order(client, order_id, token: str | None = None):
-    headers = {"X-User-Id": USER}
+    headers = {"X-User-Token": user_token(USER)}
     if token is not None:
         headers[TOKEN_HEADER] = token
     return await client.get(f"{ORDERS_URL}/{order_id}", headers=headers)
@@ -352,7 +354,7 @@ async def test_get_returns_the_order(async_client, order_factory):
     order = await order_factory(status=OrderStatus.CONFIRMED)
 
     response = await async_client.get(
-        f"{ORDERS_URL}/{order.id}", headers={"X-User-Id": USER}
+        f"{ORDERS_URL}/{order.id}", headers={"X-User-Token": user_token(USER)}
     )
 
     assert response.status_code == status.HTTP_200_OK
@@ -369,7 +371,7 @@ async def test_get_explains_a_failed_order(async_client, order_factory):
     )
 
     response = await async_client.get(
-        f"{ORDERS_URL}/{order.id}", headers={"X-User-Id": USER}
+        f"{ORDERS_URL}/{order.id}", headers={"X-User-Token": user_token(USER)}
     )
 
     assert response.json()["status"] == OrderStatus.FAILED
@@ -384,7 +386,7 @@ async def test_get_shows_why_a_pending_order_is_being_refunded(
     )
 
     response = await async_client.get(
-        f"{ORDERS_URL}/{order.id}", headers={"X-User-Id": USER}
+        f"{ORDERS_URL}/{order.id}", headers={"X-User-Token": user_token(USER)}
     )
 
     assert response.json()["status"] == OrderStatus.PENDING
@@ -395,7 +397,7 @@ async def test_another_users_order_looks_missing(async_client, order_factory):
     order = await order_factory(user_id="user-2")
 
     response = await async_client.get(
-        f"{ORDERS_URL}/{order.id}", headers={"X-User-Id": USER}
+        f"{ORDERS_URL}/{order.id}", headers={"X-User-Token": user_token(USER)}
     )
 
     assert response.status_code == status.HTTP_404_NOT_FOUND
@@ -404,7 +406,7 @@ async def test_another_users_order_looks_missing(async_client, order_factory):
 
 async def test_unknown_order_is_not_found(async_client):
     response = await async_client.get(
-        f"{ORDERS_URL}/{uuid.uuid4()}", headers={"X-User-Id": USER}
+        f"{ORDERS_URL}/{uuid.uuid4()}", headers={"X-User-Token": user_token(USER)}
     )
 
     assert response.status_code == status.HTTP_404_NOT_FOUND

@@ -14,7 +14,7 @@ use crate::holds::use_cases::release_hold::ReleaseHoldUseCase;
     tag = "holds",
     params(
         ("hold_id" = Uuid, Path),
-        ("x-user-id" = String, Header, description = "Set by the gateway from the token"),
+        ("x-user-token" = String, Header, description = "The caller, signed by the gateway"),
     ),
     responses(
         (status = 204, description = "The caller holds nothing under this id"),

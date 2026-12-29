@@ -4,6 +4,7 @@ use axum::http::StatusCode;
 use common::db::{TestPool, dead_pool};
 use common::factories::hold_factory;
 use common::service::{client, spawn_service};
+use common::user_token::user_token;
 use reqwest::Response;
 use seat_hold::core::db::DbPool;
 use serde_json::{Value, json};
@@ -14,7 +15,7 @@ const USER: &str = "user-1";
 async fn delete_hold(service: &str, user: Option<&str>, hold_id: &str) -> Response {
     let mut request = client().delete(format!("{service}/api/v1/holds/{hold_id}"));
     if let Some(user) = user {
-        request = request.header("x-user-id", user);
+        request = request.header("x-user-token", user_token(user));
     }
     request.send().await.expect("a service response")
 }
@@ -56,7 +57,7 @@ async fn releases_every_seat_of_the_hold_and_frees_them() {
 
     let retaken = client()
         .post(format!("{service}/api/v1/holds"))
-        .header("x-user-id", "user-2")
+        .header("x-user-token", user_token("user-2"))
         .json(&json!({"event_id": event_id, "seat_ids": [first.seat_id]}))
         .send()
         .await

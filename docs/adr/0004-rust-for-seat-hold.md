@@ -26,6 +26,7 @@ It was neither the start of the run (the slowest requests were spread over the w
 All numbers below come from the corrected baseline with a pure ASGI middleware, the same kind the real Python services use. With the weak baseline Rust looked 3.0x faster and 15x better in the tail.
 
 Requests go straight to the service with `X-User-Id`, so the gateway is not part of the numbers.
+Since ADR 0020 both check a signed token instead; the benchmark sends one and the behaviour cases still match, but the numbers below are from before and were not measured again.
 The service got 1 CPU and 512 MB unless stated otherwise, and a pool of 10 connections per CPU. It, Postgres (3 CPUs) and the load generator were pinned to separate cores.
 The table is emptied before each run. Each result is the median of 5 runs of 30 s after a 10 s warm-up, Rust and Python alternating. No request failed in any run.
 

@@ -26,21 +26,24 @@ kind delete cluster --name ticketing      # everything goes, the databases too
 | `apps/` | the services and their workers, Deployments and Services | then; waits for every rollout |
 | `edge/` | Envoy Gateway's `Gateway` (HTTPS) and `HTTPRoute` to the gateway; Envoy Gateway itself from `install-envoy-gateway.sh`, which installs a release only when its version is not running and applies `envoy-gateway-config.yaml` (leader election times) every time | last, as it takes the gateway's old NodePort; waits until Envoy has the config |
 
-Services trust `X-User-Id` and `/internal` trusts its caller, so `policies/` lets each service and store answer only
-the pods that call it, with everything else denied (ADR 0019). Callers are matched by the `app` label, Jobs by
+`/internal` trusts its caller and the stores' passwords are in the repository, so `policies/` lets each service and store
+answer only the pods that call it, with everything else denied (ADR 0019). Callers are matched by the `app` label, Jobs by
 `batch.kubernetes.io/job-name`, booking's Postgres by `cnpg.io/cluster`, and Envoy by its owning-gateway labels. The
 gateway's JWT secret is not in the repository: `deploy.sh` generates a random one in the cluster the first time, like
-the edge certificate, so reading the repository does not let anyone forge a token. The key the gateway signs the user
-with (Secret `user-token-key`, ADR 0020) is made the same way. A cluster that still holds the old
+the edge certificate, so reading the repository does not let anyone forge a token. A cluster that still holds the old
 fixed secret keeps it (the generation runs only when the Secret is absent); `kubectl -n ticketing delete secret
 gateway` once, then deploy, replaces it with a random one. The policies are ingress-only, an L4 rule sees a port not a
 path, and compose has no equivalent: what this does and does not close is in ADR 0019.
+
+booking and seat-hold take the user from a token the gateway signs (ADR 0020). `deploy.sh` makes the key pair the first
+time (`user-token-key.sh ensure`): the private half is the Secret `user-token-key`, only for the gateway, the public one the
+ConfigMap `user-token-keys`. `./user-token-key.sh rotate` replaces the pair without refusing a request, in about 2 minutes.
 
 kindnet, kind's network plugin, enforces the policies and fails open: when it cannot keep up, everything passes, and
 nothing alerts. `deploy.sh` raises its limits to 1 CPU and 200Mi. If new pods time out or answer 503 for their first
 seconds, look at it first: `kubectl -n kube-system logs daemonset/kindnet` with `failed to set verdict`, or `elapsed`
 of seconds in `Syncing nftables rules` (milliseconds are normal). `kubectl -n kube-system rollout restart
-daemonset/kindnet` cured it (TIK-136).
+daemonset/kindnet` cured it (TIK-136). An image build on the same machine starves the node, and then the limits do not help.
 
 Kubernetes keeps no order between resources; `deploy.sh` does what `depends_on` did in compose. Every deploy tags the
 images with the commit (and a timestamp when `services/` has local changes), so a Deployment sees a new image and

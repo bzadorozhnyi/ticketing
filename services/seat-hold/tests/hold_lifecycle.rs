@@ -6,6 +6,7 @@ use axum::http::StatusCode;
 use common::db::{TestPool, dead_pool};
 use common::factories::hold_factory;
 use common::service::{client, spawn_internal_service, spawn_service};
+use common::user_token::user_token;
 use reqwest::Response;
 use seat_hold::core::db::DbPool;
 use seat_hold::core::settings::HoldSettings;
@@ -129,7 +130,7 @@ async fn a_seat_taken_over_after_an_extended_hold_can_be_extended_again() {
     drop(conn);
     let taken = client()
         .post(format!("{public}/api/v1/holds"))
-        .header("x-user-id", USER)
+        .header("x-user-token", user_token(USER))
         .json(&json!({"event_id": old.event_id, "seat_ids": [old.seat_id]}))
         .send()
         .await
@@ -236,14 +237,14 @@ async fn a_confirmed_seat_is_never_free_again() {
 
     let taken = client()
         .post(format!("{service}/api/v1/holds"))
-        .header("x-user-id", "user-2")
+        .header("x-user-token", user_token("user-2"))
         .json(&json!({"event_id": sold.event_id, "seat_ids": [sold.seat_id]}))
         .send()
         .await
         .unwrap();
     let released = client()
         .delete(format!("{service}/api/v1/holds/{}", sold.hold_id))
-        .header("x-user-id", USER)
+        .header("x-user-token", user_token(USER))
         .send()
         .await
         .unwrap();

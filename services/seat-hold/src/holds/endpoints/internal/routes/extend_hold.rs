@@ -5,7 +5,7 @@ use uuid::Uuid;
 
 use crate::core::db::DbPool;
 use crate::core::errors::{ErrorOut, ServiceError};
-use crate::core::user::UserId;
+use crate::core::user::NamedUserId;
 use crate::holds::endpoints::internal::schemas::response::hold::ExtendedHoldOut;
 use crate::holds::use_cases::extend_hold::ExtendHoldUseCase;
 
@@ -27,7 +27,7 @@ use crate::holds::use_cases::extend_hold::ExtendHoldUseCase;
 )]
 pub async fn extend_hold<D: DbPool>(
     State(use_case): State<ExtendHoldUseCase<D>>,
-    UserId(owner_id): UserId,
+    NamedUserId(owner_id): NamedUserId,
     hold_id: Result<Path<Uuid>, PathRejection>,
 ) -> Result<Json<ExtendedHoldOut>, ServiceError> {
     let Path(hold_id) = hold_id.map_err(|error| ServiceError::Validation(error.body_text()))?;

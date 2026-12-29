@@ -6,6 +6,7 @@ use std::time::{Duration, Instant};
 
 use axum::http::StatusCode;
 use common::service::{client, spawn_service};
+use common::user_token::user_token;
 use seat_hold::core::db::with_session_limits;
 use seat_hold::core::settings::PoolSettings;
 use serde_json::{Value, json};
@@ -49,7 +50,7 @@ async fn lock_holds(pool: &PgPool) -> Transaction<'static, Postgres> {
 async fn create_hold(service: String, owner: String) -> (StatusCode, Value) {
     let response = client()
         .post(format!("{service}/api/v1/holds"))
-        .header("x-user-id", owner)
+        .header("x-user-token", user_token(&owner))
         .json(&json!({"event_id": Uuid::now_v7(), "seat_ids": [Uuid::now_v7()]}))
         .send()
         .await

@@ -7,6 +7,7 @@ use axum::http::StatusCode;
 use common::db::TestPool;
 use common::factories::hold_factory;
 use common::service::{client, spawn_service, spawn_service_with};
+use common::user_token::user_token;
 use seat_hold::core::settings::HoldSettings;
 use serde_json::{Value, json};
 use uuid::Uuid;
@@ -21,7 +22,7 @@ async fn post_hold(
 ) -> (StatusCode, Value) {
     let mut request = client()
         .post(format!("{service}/api/v1/holds"))
-        .header("x-user-id", USER)
+        .header("x-user-token", user_token(USER))
         .json(&json!({"event_id": event_id, "seat_ids": seat_ids}));
     if let Some(key) = key {
         request = request.header("idempotency-key", key);

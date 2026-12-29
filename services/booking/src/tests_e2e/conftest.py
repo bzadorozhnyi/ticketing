@@ -11,8 +11,10 @@ from alembic.config import Config
 from sqlalchemy import delete
 
 from tests.helpers.env import load_dotenv_into_environ
+from tests.helpers.user_token import accept_dev_key
 
 load_dotenv_into_environ(".env.test", "../.env.test")
+accept_dev_key()
 os.environ["DB__NAME"] = "testing_booking_e2e_db"
 # Tests that queue requests on a lock test its order, not how fast the machine is.
 os.environ["DB__LOCK_TIMEOUT_SECONDS"] = "30"

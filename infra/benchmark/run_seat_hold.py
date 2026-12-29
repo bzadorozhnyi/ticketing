@@ -11,9 +11,10 @@ import tempfile
 import threading
 import time
 import uuid
+from functools import cache
 from pathlib import Path
 
-from run import NETWORK, OHA, ROOT, docker, stop
+from run import DEV_USER_TOKEN_KEY, NETWORK, OHA, ROOT, docker, stop
 
 IMAGES = {"rust": "ticketing/seat-hold", "python": "ticketing/bench-python-seat-hold"}
 SERVICE_CPUS = {1: "0", 2: "0-1", 4: "0-3"}
@@ -28,6 +29,22 @@ HOT_BODY = json.dumps({"event_id": EVENT, "seat_ids": [HOT_SEAT]})
 SEATS = 200_000
 WARMUP_SECONDS = 10
 PARITY_PORTS = {"rust": 18091, "python": 18092}
+DEV_USER_TOKEN_PUBLIC_KEY = "JnylMXfD2egY4SddfJVwwkkRdrf1s6rPU_UeBUbtEzc"
+SIGN = """
+import base64, sys, time, jwt
+from cryptography.hazmat.primitives.serialization import load_der_private_key
+key = load_der_private_key(base64.b64decode(sys.argv[1]), None)
+claims = {"sub": sys.argv[2], "aud": "ticketing-services", "exp": int(time.time()) + 86400}
+print(jwt.encode(claims, key, algorithm="EdDSA"))
+"""
+
+
+@cache
+def user_token(user: str) -> str:
+    """What the gateway would send, valid for a day. Signed inside the baseline's image, which has the library."""
+    return docker(
+        "run", "--rm", IMAGES["python"], "python", "-c", SIGN, DEV_USER_TOKEN_KEY, user
+    )
 
 
 def psql(sql: str) -> str:
@@ -78,6 +95,7 @@ def start_service(
         "DB__HOST": DB, "DB__NAME": "seat_hold_db", "DB__USER": "postgres", "DB__PASS": "password",
         "POOL__MAX_CONNECTIONS": str(10 * cpus if kind == "rust" else 10), "HOLDS__TTL_SECONDS": str(ttl),
         "HOLDS__CLEANUP_INTERVAL_SECONDS": "3600", "WORKERS": str(cpus),
+        "AUTH__USER_TOKEN_PUBLIC_KEYS": json.dumps([DEV_USER_TOKEN_PUBLIC_KEY]),
     }  # fmt: skip
     options = [item for key, value in env.items() for item in ("-e", f"{key}={value}")]
     docker(
@@ -91,7 +109,7 @@ def oha(options: list[str], bodies: Path) -> dict:
     report = docker(
         "run", "--rm", "--network", NETWORK, "--cpuset-cpus", LOAD_CPUS, "-v", f"{bodies.parent}:/bodies:ro",
         OHA, "--no-tui", "--output-format", "json", "-m", "POST", "-T", "application/json",
-        "-H", "x-user-id: bench", *options, URL,
+        "-H", f"x-user-token: {user_token('bench')}", *options, URL,
     )  # fmt: skip
     return json.loads(report)
 
@@ -222,7 +240,7 @@ def request(
     connection = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
     headers = {"content-type": "application/json"}
     if user is not None:
-        headers["x-user-id"] = user
+        headers["x-user-token"] = user_token(user)
     connection.request(
         method, path, json.dumps(body) if body is not None else None, headers
     )

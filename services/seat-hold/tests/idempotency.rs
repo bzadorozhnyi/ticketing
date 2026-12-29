@@ -6,6 +6,7 @@ use axum::http::StatusCode;
 use common::db::TestPool;
 use common::factories::hold_factory;
 use common::service::{client, spawn_service};
+use common::user_token::user_token;
 use reqwest::Response;
 use seat_hold::core::db::DbPool;
 use seat_hold::holds::use_cases::cleanup_expired_holds::CleanupExpiredHoldsUseCase;
@@ -18,7 +19,7 @@ const KEY: &str = "key-1";
 async fn hold(service: &str, user: &str, key: Option<&str>, body: &Value) -> Response {
     let mut request = client()
         .post(format!("{service}/api/v1/holds"))
-        .header("x-user-id", user)
+        .header("x-user-token", user_token(user))
         .json(body);
     if let Some(key) = key {
         request = request.header("idempotency-key", key);
@@ -153,7 +154,7 @@ async fn a_refused_request_can_be_tried_again_with_the_same_key() {
 
     client()
         .delete(format!("{service}/api/v1/holds/{}", held.hold_id))
-        .header("x-user-id", "someone-else")
+        .header("x-user-token", user_token("someone-else"))
         .send()
         .await
         .unwrap();
@@ -175,7 +176,7 @@ async fn a_repeat_after_a_release_returns_the_first_result_and_takes_nothing() {
     let hold_id = first["hold_id"].as_str().unwrap();
     client()
         .delete(format!("{service}/api/v1/holds/{hold_id}"))
-        .header("x-user-id", USER)
+        .header("x-user-token", user_token(USER))
         .send()
         .await
         .unwrap();
@@ -204,7 +205,7 @@ async fn a_repeat_returns_the_first_result_after_another_user_took_the_seats() {
     let hold_id = first["hold_id"].as_str().unwrap();
     client()
         .delete(format!("{service}/api/v1/holds/{hold_id}"))
-        .header("x-user-id", USER)
+        .header("x-user-token", user_token(USER))
         .send()
         .await
         .unwrap();

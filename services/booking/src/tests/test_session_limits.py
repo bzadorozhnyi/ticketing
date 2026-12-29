@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker
 from core.db import build_engine
 from core.settings import settings
 from orders.models.order import Order
+from tests.helpers.user_token import user_token
 
 pytestmark = pytest.mark.anyio
 
@@ -56,7 +57,10 @@ async def create_order(client) -> int:
     response = await client.post(
         "/api/v1/orders",
         json={"hold_id": str(uuid.uuid4()), "payment_token": "tok_ok"},
-        headers={"X-User-Id": "user-1", "Idempotency-Key": str(uuid.uuid4())},
+        headers={
+            "X-User-Token": user_token("user-1"),
+            "Idempotency-Key": str(uuid.uuid4()),
+        },
     )
     return response.status_code
 

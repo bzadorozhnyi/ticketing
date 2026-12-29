@@ -29,6 +29,7 @@ spec:
             - containerPort: 8000
           envFrom:
             - configMapRef: { name: booking }
+            - configMapRef: { name: user-token-keys }
             - configMapRef: { name: telemetry }
           env:
             - name: OTEL_SERVICE_NAME

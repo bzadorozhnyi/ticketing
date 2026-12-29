@@ -19,6 +19,7 @@ from core.middlewares.exception_handler import (
 from core.middlewares.trace_context import TraceContextMiddleware
 from core.settings import settings
 from core.telemetry import setup as setup_telemetry
+from core.user import get_user_token_verifier
 from routes import internal_router, router
 
 configure_logging()
@@ -28,6 +29,7 @@ configure_logging()
 async def lifespan(_: FastAPI) -> AsyncGenerator[None]:
     """Background jobs: the probe in core/vacuum.py, and with a replica the one in
     core/replication.py."""
+    get_user_token_verifier()
     stop = asyncio.Event()
     probes = [
         asyncio.create_task(

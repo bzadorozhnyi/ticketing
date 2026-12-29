@@ -5,6 +5,7 @@ use common::db::TestPool;
 use common::factories::hold_factory;
 use common::service::{client, spawn_service};
 use common::telemetry::spans;
+use common::user_token::user_token;
 use opentelemetry::trace::{SpanId, SpanKind, TraceId};
 use opentelemetry::{Key, Value};
 use opentelemetry_sdk::trace::SpanData;
@@ -41,7 +42,7 @@ async fn a_request_continues_the_callers_trace_down_to_each_statement() {
 
     let response = client()
         .post(format!("{service}/api/v1/holds"))
-        .header("x-user-id", "user-1")
+        .header("x-user-token", user_token("user-1"))
         .header("traceparent", header)
         .json(&json!({"event_id": Uuid::now_v7(), "seat_ids": [Uuid::now_v7()]}))
         .send()
@@ -85,7 +86,7 @@ async fn a_refusal_records_its_code_on_the_request() {
 
     let response = client()
         .post(format!("{service}/api/v1/holds"))
-        .header("x-user-id", "user-1")
+        .header("x-user-token", user_token("user-1"))
         .header("traceparent", header)
         .json(&json!({"event_id": held.event_id, "seat_ids": [held.seat_id]}))
         .send()

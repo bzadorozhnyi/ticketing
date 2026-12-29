@@ -25,7 +25,7 @@
             }
           },
           {
-            "name": "x-user-id",
+            "name": "x-user-token",
             "in": "header",
             "required": false,
             "schema": {
@@ -37,7 +37,7 @@
                   "type": "null"
                 }
               ],
-              "title": "X-User-Id"
+              "title": "X-User-Token"
             }
           }
         ],
@@ -149,7 +149,7 @@
             }
           },
           {
-            "name": "x-user-id",
+            "name": "x-user-token",
             "in": "header",
             "required": false,
             "schema": {
@@ -161,7 +161,7 @@
                   "type": "null"
                 }
               ],
-              "title": "X-User-Id"
+              "title": "X-User-Token"
             }
           }
         ],
