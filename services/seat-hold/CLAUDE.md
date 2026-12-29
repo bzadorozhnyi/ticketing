@@ -91,6 +91,9 @@ docker compose up -d --wait --build              # db -> seat-hold-migrate -> se
   rolls it back, so it can be tried again. The same key with another request gets 422.
 - `GET /internal/v1/holds/{hold_id}`, `POST .../extend` and `.../confirm` are for booking. The gateway does not route `/internal`:
   a client must not confirm a hold without paying. Both are safe to repeat, and both answer 409 when the hold is gone.
+  In the cluster a `NetworkPolicy` lets only the gateway, mcp and booking-saga reach this service at all (ADR 0019); the
+  policy matches a port, not a path, so it does not keep the gateway or mcp off `/internal`. TIK-134 moves `/internal`
+  to a port of its own so only booking-saga can reach it.
 - Only the first `extend` adds time (`extended_at`); later ones return the time left. A declined card keeps the hold, but new
   orders cannot keep a seat for ever: a hold lasts at most `TTL_SECONDS` plus `PAYMENT_TTL_SECONDS`. Taking over an expired
   seat clears the mark.

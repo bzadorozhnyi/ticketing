@@ -7,7 +7,7 @@ set -euo pipefail
 cd "$(dirname "$0")/k8s"
 cluster=ticketing-check
 image=$(grep -o 'kindest/node:[^ ]*' kind-cluster.yaml)
-phases=(metrics-server platform observability migrations seed apps edge)
+phases=(metrics-server platform policies observability migrations seed apps edge)
 
 # observability reads its config files from infra/observability, outside its own directory.
 render() {

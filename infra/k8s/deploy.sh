@@ -42,6 +42,18 @@ kubectl apply -k metrics-server
 edge/install-envoy-gateway.sh
 cnpg/install-cnpg.sh
 kubectl apply -k platform
+
+# The gateway's JWT secret, random and made once: whoever reads the repository cannot forge a token and enter through
+# the edge as any user (ADR 0019). It is not in platform/secrets.yaml, so an apply never resets it; the key stays in
+# the cluster. Created after the namespace (platform) and before apps, which mount it.
+if ! kubectl -n ticketing get secret gateway > /dev/null 2>&1; then
+  kubectl -n ticketing create secret generic gateway --from-literal=jwt-secret="$(openssl rand -base64 48)"
+fi
+
+# Who may open a connection to whom (ADR 0019), before any pod of apps starts: a connection opened before a policy
+# outlives it, and a pod is reachable for a moment after it starts until kindnet writes its rules.
+kubectl apply -k policies
+
 render observability | kubectl apply -f -
 for statefulset in $(kubectl -n ticketing get statefulset -o name); do
   kubectl -n ticketing rollout status "$statefulset" --timeout=300s

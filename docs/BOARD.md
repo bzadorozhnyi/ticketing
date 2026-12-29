@@ -1,12 +1,15 @@
 # Board
 
-Next ticket: TIK-133
+Next ticket: TIK-136
 
 ## In progress
 
 ## To do
+- [ ] TIK-134 Seat-hold: serve `/internal` on a separate port so a NetworkPolicy can allow only booking-saga
+- [ ] TIK-135 A signed internal token the services verify, to limit a compromised gateway or mcp (decide after TIK-134)
 
 ## Done
+- [x] TIK-133 Infra: network policies and a generated gateway secret; attack from a pod reproduced and closed (ADR 0019)
 - [x] TIK-1 Catalog: service skeleton (M1)
 - [x] TIK-2 Catalog: Venue and Event (M1)
 - [x] TIK-3 Catalog: Section and Seat (M1)

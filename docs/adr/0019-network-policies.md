@@ -1,0 +1,72 @@
+# 0019: Network policies and a generated gateway secret
+
+**Status:** accepted
+
+## Context
+
+Every service trusts the `X-User-Id` header: the gateway sets it from the token's `sub`, and a service decides what
+that user may do from it alone (ADR 0017, `services/gateway/CLAUDE.md`). The `/internal` routes trust their caller
+completely: `POST /internal/v1/holds/{id}/confirm` marks a seat sold with no payment, and `/internal` endpoints in
+booking and catalog take no identity at all. The whole design rested on one sentence in the README: services "are
+reachable only through the gateway".
+
+Nothing enforced that sentence. The cluster had no `NetworkPolicy`, so Kubernetes let any pod open a connection to any
+other. Measured in kind from a pod in a namespace of its own, with no token and no secret of ours (TIK-133):
+
+- read any user's order straight from booking (`X-User-Id` set to the victim), and through the MCP server's `get_order`;
+- call every `/internal` endpoint: confirm a held seat without paying, read catalog's price, ask booking which orders exist;
+- log in to `payment-db` as superuser with the password from the repository (the same password catalog, payment and
+  seat-hold share), and read 55,763 charges; the real catalog container reached `payment-db` with its own environment too;
+- log in to RabbitMQ with the repository's password and publish a forged "charge succeeded" reply to booking;
+- reach Valkey, which has no password.
+
+A second hole: the gateway's HS256 secret was a fixed value in `platform/secrets.yaml`. Anyone who reads the repository
+could sign a token for any user and come in through the public edge, where the path is legitimate and nothing on the
+network would stop it. Verified: a token forged with the committed secret returned the victim's order through the edge.
+
+**Threat model.** An attacker runs code in one container: through a vulnerable dependency, a bug in a service, or a
+foreign pod in the cluster. They see that container's network and environment. They have almost no Kubernetes API
+rights (a default service account reads no secrets). The node and the cluster administrator are trusted.
+
+## Decision
+
+- **A default-deny `NetworkPolicy` plus one allow policy per workload** (`infra/k8s/policies`), applied by `deploy.sh`
+  after the namespace and before any application pod starts. Each store answers only its own service, that service's
+  workers and its migration Job; each HTTP service answers only the callers it has (gateway, and for `/internal` the
+  booking saga; the gateway answers only Envoy). Callers are matched by the `app` label, Jobs by
+  `batch.kubernetes.io/job-name`, CloudNativePG's instances by `cnpg.io/cluster`, and Envoy by its owning-gateway
+  labels. payment's API, Temporal and Grafana keep only the default deny, because nothing in the cluster calls them.
+- **The gateway's JWT secret is generated once in the cluster** (`openssl rand -base64 48`), as the edge certificate
+  already is, and kept out of the repository. An `apply` never resets it; the key lives only in the Secret.
+- **The policies are ingress-only.** Egress is left open: a compromised pod can still reach the internet. Egress
+  policies would need a rule for DNS and for every legitimate outbound call, a lot of surface for little here.
+
+| Option | Why not (now) |
+|---|---|
+| Nothing, keep trusting "only through the gateway" | The claim was false; every service and store was open to any pod |
+| A signed internal token the services verify | It is the only thing that limits a compromised gateway or MCP server; costs code in three services and key rotation. Deferred to TIK-135, decided after this and TIK-134 |
+| mTLS or a service mesh | A large component for a one-node kind cluster; proves "this is the MCP server", not "acting as user X", so it does not stop a compromised gateway or MCP server either (ADR removed the mesh ticket earlier) |
+| Egress policies too | Needs a DNS rule and a rule per outbound call; the measured threat is inbound reach between our own pods |
+
+## Consequences
+
+- A pod with no business reason to talk to a service or store can no longer reach it. Re-running the attack after the
+  policies: every step from a foreign pod and from inside catalog failed with a connection timeout; a legitimate
+  purchase through the edge, the kubelet's probes, Prometheus's targets (all `up`), booking's failover (2 s to a new
+  primary, 13 s to healthy, synchronous replication intact) and a migration Job all kept working (TIK-133).
+- A forged token made with the repository's secret now returns 401 at the edge; a token issued by the running gateway
+  still works. In compose the secret stays the known dev value, so a token forged there still works: see below.
+- **An L4 policy sees a port, not a path.** A caller allowed to reach a service reaches its `/internal` routes too.
+  The gateway and the MCP server are still allowed to call seat-hold, so a compromised gateway or MCP server can still
+  confirm a hold without paying and act as any user. Narrowing `/internal` to its real caller is TIK-134 (a separate
+  port); limiting a compromised gateway or MCP server is TIK-135 (a signed internal token).
+- **A new pod is reachable for a short window** before kindnet writes its rules: measured up to ~2.7 s after a pod
+  got its IP (TIK-133). A connection opened before a policy is applied also outlives it. This is why `deploy.sh`
+  applies the policies before the application pods start.
+- **The shared database password stays.** After this, catalog cannot reach `payment-db` over the network, but the
+  password is still the same everywhere; the network policy is the only barrier between them.
+- **compose is left unprotected.** All containers share one Docker network with no equivalent of a NetworkPolicy, and
+  its secrets are the known dev values, so every finding above still holds there. The attack was not run in compose,
+  but by its configuration it would succeed. compose is for local development; the cluster is where this is addressed.
+- The node, and anything on the host network, still reaches every pod (that is how the kubelet's probes and
+  `kubectl port-forward` keep working); the cluster administrator is trusted.
