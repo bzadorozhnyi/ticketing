@@ -6,7 +6,8 @@ spec:
   selector:
     app: seat-hold
   ports:
-    - port: 8000
+    - { name: http, port: 8000 }
+    - { name: internal, port: 8001 }
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -27,6 +28,7 @@ spec:
           image: ticketing/seat-hold
           ports:
             - containerPort: 8000
+            - containerPort: 8001
           envFrom:
             - configMapRef: { name: seat-hold }
             - configMapRef: { name: telemetry }
