@@ -1,5 +1,5 @@
 # The services trust X-User-Id and /internal trusts whoever calls it, so each names its callers here. A policy sees a
-# port, not a path: a caller allowed for /api reaches /internal too (ADR 0019).
+# port, not a path: a caller let in for /api of booking or catalog reaches /internal too; seat-hold splits them (ADR 0019).
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -47,7 +47,7 @@ spec:
               - { key: app, operator: In, values: [gateway, mcp, booking-saga] }
       ports: [{ port: 8000 }]
 ---
-# 8001 serves only /internal, for the saga. The saga is let in on 8000 too while a booking that calls it there may run.
+# 8000 serves /api, 8001 only /internal, which can mark a seat sold: that one is the saga's alone.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -60,7 +60,7 @@ spec:
     - from:
         - podSelector:
             matchExpressions:
-              - { key: app, operator: In, values: [gateway, mcp, booking-saga] }
+              - { key: app, operator: In, values: [gateway, mcp] }
       ports: [{ port: 8000 }]
     - from:
         - podSelector:
