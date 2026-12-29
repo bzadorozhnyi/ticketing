@@ -122,6 +122,8 @@ services:
     image: ticketing/gateway
     environment:
       AUTH__JWT_SECRET: local-dev-secret-with-at-least-32-bytes
+      # A known development key, like the secret above; the cluster generates its own (ADR 0020).
+      AUTH__USER_TOKEN_KEY: MC4CAQAwBQYDK2VwBCIEIPX8wwReo1vKsgSCCqhptx/YJUbjF/kPyjQEh0ZeHvSe
       RATE_LIMIT__VALKEY_URL: redis://valkey:6379
       UPSTREAMS__CATALOG_URL: http://catalog:8000
       UPSTREAMS__SEAT_HOLD_URL: http://seat-hold:8000

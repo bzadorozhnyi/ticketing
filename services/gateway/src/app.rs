@@ -20,6 +20,7 @@ use crate::settings::{ClientSettings, RetrySettings, Settings};
 use crate::telemetry::metrics::metrics;
 use crate::telemetry::request::trace_request;
 use crate::upstream::{Upstream, UpstreamLimits};
+use crate::user_token::{UserTokenSigner, sign_user};
 
 #[derive(Clone)]
 pub struct AppState {
@@ -34,16 +35,23 @@ fn upstream_routes(prefix: &str, upstream: Upstream) -> Router<AppState> {
         .route_layer(Extension(upstream))
 }
 
+/// Routes of an upstream that acts for the user, so it gets the user signed.
+fn user_routes(prefix: &str, upstream: Upstream, signer: &UserTokenSigner) -> Router<AppState> {
+    upstream_routes(prefix, upstream).route_layer(from_fn_with_state(signer.clone(), sign_user))
+}
+
 #[derive(Debug, thiserror::Error)]
 pub enum BuildError {
     #[error(transparent)]
     Client(#[from] reqwest::Error),
     #[error(transparent)]
     RateLimit(#[from] redis::RedisError),
+    #[error("AUTH__USER_TOKEN_KEY: {0}")]
+    UserTokenKey(#[from] jsonwebtoken::errors::Error),
 }
 
 /// # Errors
-/// An HTTP client that cannot be built, or an invalid Valkey URL.
+/// An HTTP client that cannot be built, an invalid Valkey URL or an unusable signing key.
 pub fn build_app(settings: &Settings) -> Result<Router, BuildError> {
     let state = AppState {
         client: {
@@ -53,6 +61,7 @@ pub fn build_app(settings: &Settings) -> Result<Router, BuildError> {
         retry: settings.retry.clone(),
     };
     let verifier = TokenVerifier::new(&settings.auth.jwt_secret);
+    let signer = UserTokenSigner::new(&settings.auth.user_token_key)?;
 
     // A token is the default: a public route is an explicit exception next to /health.
     let upstreams = &settings.upstreams;
@@ -109,10 +118,10 @@ pub fn build_app(settings: &Settings) -> Result<Router, BuildError> {
     .collect();
     metrics().observe_in_use("gateway.bulkhead.in_use", bulkheads);
     let mut protected = upstream_routes("/api/v1/events", catalog)
-        .merge(upstream_routes("/api/v1/holds", seat_hold))
-        .merge(upstream_routes("/api/v1/orders", booking));
+        .merge(user_routes("/api/v1/holds", seat_hold, &signer))
+        .merge(user_routes("/api/v1/orders", booking, &signer));
     if let Some(mcp) = mcp {
-        protected = protected.merge(upstream_routes("/mcp", mcp));
+        protected = protected.merge(user_routes("/mcp", mcp, &signer));
     }
     // The last layer added runs first: shedding, then the token, then the rate limit.
     if let Some(limiter) = RateLimiter::new(&settings.rate_limit, &settings.breaker)? {

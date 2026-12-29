@@ -63,7 +63,7 @@ pub async fn limit(
     let user = request
         .extensions()
         .get::<AuthenticatedUser>()
-        .and_then(|user| user.0.to_str().ok())
+        .and_then(|user| user.id.to_str().ok())
         .map(str::to_owned);
     if let Some(user) = user
         && let Decision::Limited { retry_after } = limiter.check(&user).await

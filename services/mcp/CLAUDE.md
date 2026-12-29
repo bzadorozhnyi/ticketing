@@ -51,8 +51,9 @@ src/
 
 ## Notes
 
-- The user is `X-User-Id`, set by the gateway from the token; the server never sees a token. Without it a tool
-  answers "Not signed in".
+- The user is `X-User-Id`, set by the gateway from the client's token, which this server never sees. Without it a tool
+  answers "Not signed in". `X-User-Token` is the user signed by the gateway for booking and seat-hold: the server only
+  passes it on (`core/user.py`), as it has no key to check or make one (ADR 0020).
 - A tool's docstring is what the model reads: when to use it, what it returns, what to do on an error.
 - A failure the model can act on is a `ToolError` with the next step in its text; it reaches the model as a tool
   result with `isError`.

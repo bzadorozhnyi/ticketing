@@ -1,7 +1,7 @@
 import pytest
 from mcp_types import ElicitResult
 
-from tests.conftest import USER
+from tests.conftest import USER, USER_TOKEN
 from tests.helpers.services import EVENT, MINE, SECTION, TAKEN
 
 
@@ -73,6 +73,19 @@ async def test_a_hold_is_made_for_the_user_the_gateway_names(mcp_client, service
     assert result.structured_content["hold_id"] == "hold-1"
     [call] = services.calls
     assert call["headers"]["X-User-Id"] == USER
+
+
+@pytest.mark.anyio
+async def test_the_gateway_s_token_reaches_every_service_that_needs_the_user(
+    mcp_client, services
+):
+    await mcp_client.call_tool("hold_seats", {"event_id": EVENT, "seat_ids": ["s"]})
+    await mcp_client.call_tool("release_hold", {"hold_id": "hold-1"})
+    await mcp_client.call_tool("create_order", {"hold_id": "hold-1"})
+    await mcp_client.call_tool("get_order", {"order_id": "order-1"})
+
+    tokens = [call["headers"].get("X-User-Token") for call in services.calls]
+    assert tokens == [USER_TOKEN] * 4
 
 
 @pytest.mark.anyio

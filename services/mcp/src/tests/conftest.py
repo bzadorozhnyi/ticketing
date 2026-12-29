@@ -27,6 +27,7 @@ from main import create_app  # noqa: E402
 from tests.helpers.services import FakeServices  # noqa: E402
 
 USER = "user-1"
+USER_TOKEN = "signed-by-the-gateway"
 
 
 @pytest.fixture
@@ -75,7 +76,7 @@ async def connect(headers: dict[str, str], user: User) -> AsyncIterator[Client]:
 
 @pytest.fixture
 async def mcp_client(services, user) -> AsyncIterator[Client]:
-    async for client in connect({"x-user-id": USER}, user):
+    async for client in connect({"x-user-id": USER, "x-user-token": USER_TOKEN}, user):
         yield client
 
 

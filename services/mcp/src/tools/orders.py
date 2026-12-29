@@ -62,7 +62,7 @@ async def create_order(
     if not isinstance(confirmation, AcceptedElicitation):
         raise ToolError("The user did not confirm the payment. Nothing was paid.")
     status, body, consistency_token = await upstreams_of(ctx).booking.create_order(
-        user_id=user_of(ctx),
+        user=user_of(ctx),
         hold_id=hold_id,
         payment_token=confirmation.data.payment_token,
         idempotency_key=f"order:{hold_id}",
@@ -80,7 +80,7 @@ async def get_order(
     sold) or `failed` (not paid; see failure_reason).
     """
     status, body = await upstreams_of(ctx).booking.get_order(
-        user_id=user_of(ctx), order_id=order_id, consistency_token=consistency_token
+        user=user_of(ctx), order_id=order_id, consistency_token=consistency_token
     )
     if status == 200:
         return order_of(body)

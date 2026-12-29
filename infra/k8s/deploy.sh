@@ -56,6 +56,12 @@ kubectl apply -k platform
 if ! kubectl -n ticketing get secret gateway > /dev/null 2>&1; then
   kubectl -n ticketing create secret generic gateway --from-literal=jwt-secret="$(openssl rand -base64 48)"
 fi
+# The key the gateway signs the user with (ADR 0020), made once like the secret above. openssl comes from the node's
+# image: macOS ships LibreSSL, which cannot make an Ed25519 key.
+if ! kubectl -n ticketing get secret user-token-key > /dev/null 2>&1; then
+  user_token_key=$(docker exec "$cluster-control-plane" openssl genpkey -algorithm ed25519 -outform DER | base64)
+  kubectl -n ticketing create secret generic user-token-key --from-literal=private="$user_token_key"
+fi
 
 render observability | kubectl apply -f -
 for statefulset in $(kubectl -n ticketing get statefulset -o name); do

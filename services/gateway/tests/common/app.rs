@@ -16,6 +16,8 @@ use super::upstream::{Upstream, spawn_upstream};
 
 pub const MAX_BODY_BYTES: usize = 64;
 pub const JWT_SECRET: &str = "test-secret-with-at-least-32-bytes";
+pub const DEV_USER_TOKEN_KEY: &str =
+    "MC4CAQAwBQYDK2VwBCIEIPX8wwReo1vKsgSCCqhptx/YJUbjF/kPyjQEh0ZeHvSe";
 
 pub async fn serve(app: Router) -> SocketAddr {
     let listener = TcpListener::bind(("127.0.0.1", 0))
@@ -37,6 +39,7 @@ pub fn test_settings(catalog_url: &str) -> Settings {
         },
         auth: AuthSettings {
             jwt_secret: JWT_SECRET.to_owned(),
+            user_token_key: DEV_USER_TOKEN_KEY.to_owned(),
         },
         upstreams: UpstreamSettings {
             catalog_url: catalog_url.parse().expect("a valid upstream url"),

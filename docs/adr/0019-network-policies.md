@@ -47,7 +47,7 @@ rights (a default service account reads no secrets). The node and the cluster ad
 | Option | Why not (now) |
 |---|---|
 | Nothing, keep trusting "only through the gateway" | The claim was false; every service and store was open to any pod |
-| A signed internal token the services verify | It is the only thing that limits a compromised gateway or MCP server; costs code in three services and key rotation. Deferred to TIK-135, decided after this and TIK-134 |
+| A signed internal token the services verify | Limits a compromised MCP server, not a compromised gateway, which would hold the key; costs code in four services and key rotation. Not instead of the policies but on top of them: ADR 0020 |
 | mTLS or a service mesh | A large component for a one-node kind cluster; proves "this is the MCP server", not "acting as user X", so it does not stop a compromised gateway or MCP server either |
 | Egress policies too | Needs a DNS rule and a rule per outbound call; the measured threat is inbound reach between our own pods |
 
@@ -61,8 +61,9 @@ rights (a default service account reads no secrets). The node and the cluster ad
   still works. In compose the secret stays the known dev value, so a token forged there still works: see below.
 - **An L4 policy sees a port, not a path.** A caller allowed to reach a service reaches its `/internal` routes too.
   seat-hold's port of its own takes `confirm` away from the gateway and the MCP server. Both can still name any user in
-  `X-User-Id`: read an order whose id they know, hold and release seats, place orders. Limiting that is TIK-135 (a
-  signed internal token). booking's saga can confirm a hold without paying, which is its job.
+  `X-User-Id`: read an order whose id they know, hold and release seats, place orders. A signed user
+  token takes that away from the MCP server; nothing here limits the gateway (ADR 0020). booking's saga can confirm a
+  hold without paying, which is its job.
 - **A route another service calls moves in two releases.** booking reads any 404 as "no such hold" and fails the order
   for good, so seat-hold first served `/internal` on both ports, and left 8000 once every running saga called 8001.
 - **The policies are only as good as kindnet, and it fails open** (TIK-136). It checks each new connection in user
