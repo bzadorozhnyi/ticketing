@@ -19,18 +19,15 @@ pub struct AppState<D: DbPool> {
     pub holds: HoldSettings,
 }
 
-/// The public port. It still serves `/internal`: a booking of the previous release calls it here
-/// and would read a 404 as "no such hold" and fail the order.
 pub fn build_app<D: DbPool>(state: AppState<D>) -> Router {
     let routes = Router::new()
         .merge(routes::public_router::<D>())
-        .merge(routes::internal_router::<D>())
         .route("/health", get(health::health))
         .route("/ready", get(health::ready::<D>));
     with_layers(routes, state)
 }
 
-/// A port of its own, because a `NetworkPolicy` tells callers apart by port, not by path (ADR 0019).
+/// `/internal` on a port of its own: a `NetworkPolicy` tells callers apart by port, not by path (ADR 0019).
 pub fn build_internal_app<D: DbPool>(state: AppState<D>) -> Router {
     with_layers(routes::internal_router::<D>(), state)
 }

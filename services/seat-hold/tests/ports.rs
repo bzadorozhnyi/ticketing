@@ -35,15 +35,26 @@ async fn the_internal_port_serves_nothing_public() {
 }
 
 #[tokio::test]
-async fn a_booking_of_the_previous_release_still_finds_a_hold_on_the_public_port() {
+async fn the_public_port_does_not_serve_a_hold_on_internal_routes() {
     let pool = TestPool::new().await;
-    let service = spawn_service(pool.clone()).await;
-    let held = hold_factory()
+    let public = spawn_service(pool.clone()).await;
+    let internal = spawn_internal_service(pool.clone()).await;
+    let row = hold_factory()
         .pool(&pool)
         .owner_id(USER.to_owned())
         .call()
         .await;
-    let path = format!("/internal/v1/holds/{}", held.hold_id);
+    let hold = format!("/internal/v1/holds/{}", row.hold_id);
 
-    assert_eq!(status(&service, Method::GET, &path).await, StatusCode::OK);
+    for (method, path) in [
+        (Method::GET, hold.clone()),
+        (Method::POST, format!("{hold}/extend")),
+        (Method::POST, format!("{hold}/confirm")),
+    ] {
+        assert_eq!(
+            status(&public, method.clone(), &path).await,
+            StatusCode::NOT_FOUND
+        );
+        assert_eq!(status(&internal, method, &path).await, StatusCode::OK);
+    }
 }

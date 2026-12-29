@@ -36,6 +36,9 @@ rights (a default service account reads no secrets). The node and the cluster ad
   booking saga; the gateway answers only Envoy). Callers are matched by the `app` label, Jobs by
   `batch.kubernetes.io/job-name`, CloudNativePG's instances by `cnpg.io/cluster`, and Envoy by its owning-gateway
   labels. payment's API, Temporal and Grafana keep only the default deny, because nothing in the cluster calls them.
+- **seat-hold serves `/internal` on a port of its own**, 8001, and only booking's saga may reach it (TIK-134): one
+  process, two listeners, the same state. booking and catalog keep one port: their `/internal` only says which orders
+  exist and what seats cost.
 - **The gateway's JWT secret is generated once in the cluster** (`openssl rand -base64 48`), as the edge certificate
   already is, and kept out of the repository. An `apply` never resets it; the key lives only in the Secret.
 - **The policies are ingress-only.** Egress is left open: a compromised pod can still reach the internet. Egress
@@ -57,9 +60,11 @@ rights (a default service account reads no secrets). The node and the cluster ad
 - A forged token made with the repository's secret now returns 401 at the edge; a token issued by the running gateway
   still works. In compose the secret stays the known dev value, so a token forged there still works: see below.
 - **An L4 policy sees a port, not a path.** A caller allowed to reach a service reaches its `/internal` routes too.
-  The gateway and the MCP server are still allowed to call seat-hold, so a compromised gateway or MCP server can still
-  confirm a hold without paying and act as any user. Narrowing `/internal` to its real caller is TIK-134 (a separate
-  port); limiting a compromised gateway or MCP server is TIK-135 (a signed internal token).
+  seat-hold's port of its own takes `confirm` away from the gateway and the MCP server. Both can still name any user in
+  `X-User-Id`: read an order whose id they know, hold and release seats, place orders. Limiting that is TIK-135 (a
+  signed internal token). booking's saga can confirm a hold without paying, which is its job.
+- **A route another service calls moves in two releases.** booking reads any 404 as "no such hold" and fails the order
+  for good, so seat-hold first served `/internal` on both ports, and left 8000 once every running saga called 8001.
 - **The policies are only as good as kindnet, and it fails open** (TIK-136). It checks each new connection in user
   space, and its rules let a connection through when it does not answer. With kind's limits (0.1 CPU, 50 MiB) and
   3.5 hours after its start it was throttled in about 60 % of periods and took up to 9.8 s to learn of a change. While
@@ -73,7 +78,7 @@ rights (a default service account reads no secrets). The node and the cluster ad
   that holds for hours is not measured yet.
 - **A new pod is still open for a moment** with a healthy kindnet: in the last run a foreign pod opened 3 of 1,320
   connections to services as their pods restarted, and none of 1,320 to the stores, which did not restart. So a port
-  that only one caller may use (TIK-134) narrows access but does not guarantee it.
+  that only one caller may use narrows access but does not guarantee it.
 - A connection opened before a policy outlives it, so `deploy.sh` applies the policies before any pod exists.
 - **The shared database password stays.** After this, catalog cannot reach `payment-db` over the network, but the
   password is still the same everywhere; the network policy is the only barrier between them.
