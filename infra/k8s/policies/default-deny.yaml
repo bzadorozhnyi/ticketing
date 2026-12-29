@@ -1,0 +1,10 @@
+# Selects every pod and allows nothing, so a new pod is closed until a policy names who may call it. payment's API,
+# Temporal and Grafana stay behind it alone: nothing in the cluster calls them. The kubelet's probes and
+# `kubectl port-forward` still work, as they come from the pod's own node.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]

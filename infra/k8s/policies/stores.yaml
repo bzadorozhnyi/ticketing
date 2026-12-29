@@ -1,0 +1,111 @@
+# A store answers only its own service, that service's workers and its migration Job. catalog, payment and seat-hold
+# share one database password, so between them this is the only barrier.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: catalog-db
+spec:
+  podSelector:
+    matchLabels: { app: catalog-db }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: { app: catalog }
+        - podSelector:
+            matchExpressions:
+              - { key: batch.kubernetes.io/job-name, operator: In, values: [catalog-migrate, catalog-seed] }
+      ports: [{ port: 5432 }]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: payment-db
+spec:
+  podSelector:
+    matchLabels: { app: payment-db }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - { key: app, operator: In, values: [payment, payment-consumer] }
+        - podSelector:
+            matchLabels: { batch.kubernetes.io/job-name: payment-migrate }
+      ports: [{ port: 5432 }]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: seat-hold-db
+spec:
+  podSelector:
+    matchLabels: { app: seat-hold-db }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: { app: seat-hold }
+        - podSelector:
+            matchLabels: { batch.kubernetes.io/job-name: seat-hold-migrate }
+      ports: [{ port: 5432 }]
+---
+# CloudNativePG needs more: its instances copy from each other and check each other's state, and the operator must
+# reach 5432 and 8000 of every instance, or it cannot fail over.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: booking-db
+spec:
+  podSelector:
+    matchLabels: { cnpg.io/cluster: booking-db }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - { key: app, operator: In, values: [booking, booking-saga, booking-relay] }
+        - podSelector:
+            matchLabels: { batch.kubernetes.io/job-name: booking-migrate }
+      ports: [{ port: 5432 }]
+    - from:
+        - podSelector:
+            matchLabels: { cnpg.io/cluster: booking-db }
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: cnpg-system }
+          podSelector:
+            matchLabels: { app.kubernetes.io/name: cloudnative-pg }
+      ports: [{ port: 5432 }, { port: 8000 }]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: rabbitmq
+spec:
+  podSelector:
+    matchLabels: { app: rabbitmq }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - { key: app, operator: In, values: [booking-relay, booking-saga, payment-consumer] }
+      ports: [{ port: 5672 }]
+    - from:
+        - podSelector:
+            matchLabels: { batch.kubernetes.io/job-name: rabbitmq-policies }
+      ports: [{ port: 15672 }]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: valkey
+spec:
+  podSelector:
+    matchLabels: { app: valkey }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: { app: gateway }
+      ports: [{ port: 6379 }]

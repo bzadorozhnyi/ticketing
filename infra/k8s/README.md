@@ -19,11 +19,21 @@ kind delete cluster --name ticketing      # everything goes, the databases too
 | `metrics-server/` | metrics-server v0.9.1 in `kube-system`: CPU and memory of pods for the HPA and `kubectl top` | first |
 | `cnpg/` | the CloudNativePG operator v1.30.1 in `cnpg-system`, from `install-cnpg.sh`: it runs booking's Postgres | before `platform` |
 | `platform/` | namespace, secrets, config maps, Postgres per service, RabbitMQ, Valkey, Temporal's development server (an experiment, ADR 0018) | then; `deploy.sh` waits for every StatefulSet and for booking's database |
+| `policies/` | a default-deny `NetworkPolicy` and one allow policy per workload: who may open a connection to whom (ADR 0019) | right after `platform`, before any application pod, since a pod is reachable for a moment until kindnet writes its rules |
 | `observability/` | collector, Tempo, Prometheus, Grafana, built from `infra/observability` | with `platform` |
 | `migrations/` | one Job per service: `alembic upgrade head`, or `migrate` for seat-hold; and RabbitMQ's policies (`infra/rabbitmq/policies.sh`) | then; waits for every Job to complete |
 | `seed/` | catalog's demo data, a Job | then |
 | `apps/` | the services and their workers, Deployments and Services | then; waits for every rollout |
 | `edge/` | Envoy Gateway's `Gateway` (HTTPS) and `HTTPRoute` to the gateway; Envoy Gateway itself from `install-envoy-gateway.sh`, which installs a release only when its version is not running and applies `envoy-gateway-config.yaml` (leader election times) every time | last, as it takes the gateway's old NodePort; waits until Envoy has the config |
+
+Services trust `X-User-Id` and `/internal` trusts its caller, so `policies/` lets each service and store answer only
+the pods that call it, with everything else denied (ADR 0019). Callers are matched by the `app` label, Jobs by
+`batch.kubernetes.io/job-name`, booking's Postgres by `cnpg.io/cluster`, and Envoy by its owning-gateway labels. The
+gateway's JWT secret is not in the repository: `deploy.sh` generates a random one in the cluster the first time, like
+the edge certificate, so reading the repository does not let anyone forge a token. A cluster that still holds the old
+fixed secret keeps it (the generation runs only when the Secret is absent); `kubectl -n ticketing delete secret
+gateway` once, then deploy, replaces it with a random one. The policies are ingress-only, an L4 rule sees a port not a
+path, and compose has no equivalent: what this does and does not close is in ADR 0019.
 
 Kubernetes keeps no order between resources; `deploy.sh` does what `depends_on` did in compose. Every deploy tags the
 images with the commit (and a timestamp when `services/` has local changes), so a Deployment sees a new image and
