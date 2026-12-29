@@ -1,8 +1,9 @@
 # Board
 
-Next ticket: TIK-136
+Next ticket: TIK-137
 
 ## In progress
+- [ ] TIK-136 Infra: network policies that hold under load; kindnet fails open when it cannot keep up. Limits raised; left: repeat the attack after hours of uptime
 
 ## To do
 - [ ] TIK-134 Seat-hold: serve `/internal` on a separate port so a NetworkPolicy can allow only booking-saga

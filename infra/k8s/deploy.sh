@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds the services' images, loads them into the kind cluster and applies infra/k8s in order:
-# metrics-server, Envoy Gateway, CloudNativePG -> platform (stores and config) and observability -> migrations -> seed -> apps -> edge, waiting for each before the next.
+# metrics-server, Envoy Gateway, CloudNativePG -> policies -> platform (stores and config) and observability -> migrations -> seed -> apps -> edge, waiting for each before the next.
 # Kubernetes keeps no order between resources, so this script does what depends_on did in compose.
 set -euo pipefail
 
@@ -41,6 +41,13 @@ with_tag() {
 kubectl apply -k metrics-server
 edge/install-envoy-gateway.sh
 cnpg/install-cnpg.sh
+# kindnet checks every new connection against the policies in user space, and lets it through when it cannot keep up
+# (ADR 0019). kind limits it to 0.1 CPU and 50Mi; short of memory it stops checking, whatever its CPU.
+kubectl -n kube-system set resources daemonset kindnet --limits=cpu=1,memory=200Mi
+kubectl -n kube-system rollout status daemonset kindnet --timeout=120s
+# Who may open a connection to whom (ADR 0019), before any pod exists: a connection opened before a policy outlives it.
+kubectl apply -f platform/namespace.yaml
+kubectl apply -k policies
 kubectl apply -k platform
 
 # The gateway's JWT secret, random and made once: whoever reads the repository cannot forge a token and enter through
@@ -49,10 +56,6 @@ kubectl apply -k platform
 if ! kubectl -n ticketing get secret gateway > /dev/null 2>&1; then
   kubectl -n ticketing create secret generic gateway --from-literal=jwt-secret="$(openssl rand -base64 48)"
 fi
-
-# Who may open a connection to whom (ADR 0019), before any pod of apps starts: a connection opened before a policy
-# outlives it, and a pod is reachable for a moment after it starts until kindnet writes its rules.
-kubectl apply -k policies
 
 render observability | kubectl apply -f -
 for statefulset in $(kubectl -n ticketing get statefulset -o name); do
