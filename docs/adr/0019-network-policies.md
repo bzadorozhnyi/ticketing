@@ -31,7 +31,7 @@ rights (a default service account reads no secrets). The node and the cluster ad
 ## Decision
 
 - **A default-deny `NetworkPolicy` plus one allow policy per workload** (`infra/k8s/policies`), applied by `deploy.sh`
-  after the namespace and before any application pod starts. Each store answers only its own service, that service's
+  right after the namespace, before any pod starts. Each store answers only its own service, that service's
   workers and its migration Job; each HTTP service answers only the callers it has (gateway, and for `/internal` the
   booking saga; the gateway answers only Envoy). Callers are matched by the `app` label, Jobs by
   `batch.kubernetes.io/job-name`, CloudNativePG's instances by `cnpg.io/cluster`, and Envoy by its owning-gateway
@@ -45,7 +45,7 @@ rights (a default service account reads no secrets). The node and the cluster ad
 |---|---|
 | Nothing, keep trusting "only through the gateway" | The claim was false; every service and store was open to any pod |
 | A signed internal token the services verify | It is the only thing that limits a compromised gateway or MCP server; costs code in three services and key rotation. Deferred to TIK-135, decided after this and TIK-134 |
-| mTLS or a service mesh | A large component for a one-node kind cluster; proves "this is the MCP server", not "acting as user X", so it does not stop a compromised gateway or MCP server either (ADR removed the mesh ticket earlier) |
+| mTLS or a service mesh | A large component for a one-node kind cluster; proves "this is the MCP server", not "acting as user X", so it does not stop a compromised gateway or MCP server either |
 | Egress policies too | Needs a DNS rule and a rule per outbound call; the measured threat is inbound reach between our own pods |
 
 ## Consequences
@@ -60,9 +60,21 @@ rights (a default service account reads no secrets). The node and the cluster ad
   The gateway and the MCP server are still allowed to call seat-hold, so a compromised gateway or MCP server can still
   confirm a hold without paying and act as any user. Narrowing `/internal` to its real caller is TIK-134 (a separate
   port); limiting a compromised gateway or MCP server is TIK-135 (a signed internal token).
-- **A new pod is reachable for a short window** before kindnet writes its rules: measured up to ~2.7 s after a pod
-  got its IP (TIK-133). A connection opened before a policy is applied also outlives it. This is why `deploy.sh`
-  applies the policies before the application pods start.
+- **The policies are only as good as kindnet, and it fails open** (TIK-136). It checks each new connection in user
+  space, and its rules let a connection through when it does not answer. With kind's limits (0.1 CPU, 50 MiB) and
+  3.5 hours after its start it was throttled in about 60 % of periods and took up to 9.8 s to learn of a change. While
+  every service was restarted twice under 80 requests a second, a foreign pod opened 590 of 744 connections to the
+  databases, RabbitMQ and Valkey, in 52 of 62 seconds. A new pod with a right to connect was refused for up to 7.5 s,
+  so new gateway pods answered 503.
+- **A restart of kindnet ended that, with either CPU limit**: 0 of 744 with 1 CPU and with 0.1, and no failed request.
+  What wore the old process down is not proven. A shortage of memory gives the same failure: in a cluster of its own,
+  960 of 960 foreign connections passed with 24 MiB, with 1 CPU as with 0.1, and 0 of 960 with 200 MiB. The live
+  process sat at its 50 MiB limit, so `deploy.sh` raises the limits to 1 CPU and 200 MiB, and it uses 54 MiB. Whether
+  that holds for hours is not measured yet.
+- **A new pod is still open for a moment** with a healthy kindnet: in the last run a foreign pod opened 3 of 1,320
+  connections to services as their pods restarted, and none of 1,320 to the stores, which did not restart. So a port
+  that only one caller may use (TIK-134) narrows access but does not guarantee it.
+- A connection opened before a policy outlives it, so `deploy.sh` applies the policies before any pod exists.
 - **The shared database password stays.** After this, catalog cannot reach `payment-db` over the network, but the
   password is still the same everywhere; the network policy is the only barrier between them.
 - **compose is left unprotected.** All containers share one Docker network with no equivalent of a NetworkPolicy, and

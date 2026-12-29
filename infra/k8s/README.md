@@ -18,8 +18,8 @@ kind delete cluster --name ticketing      # everything goes, the databases too
 |---|---|---|
 | `metrics-server/` | metrics-server v0.9.1 in `kube-system`: CPU and memory of pods for the HPA and `kubectl top` | first |
 | `cnpg/` | the CloudNativePG operator v1.30.1 in `cnpg-system`, from `install-cnpg.sh`: it runs booking's Postgres | before `platform` |
+| `policies/` | a default-deny `NetworkPolicy` and one allow policy per workload: who may open a connection to whom (ADR 0019) | before `platform`, right after the namespace: a connection opened before a policy outlives it |
 | `platform/` | namespace, secrets, config maps, Postgres per service, RabbitMQ, Valkey, Temporal's development server (an experiment, ADR 0018) | then; `deploy.sh` waits for every StatefulSet and for booking's database |
-| `policies/` | a default-deny `NetworkPolicy` and one allow policy per workload: who may open a connection to whom (ADR 0019) | right after `platform`, before any application pod, since a pod is reachable for a moment until kindnet writes its rules |
 | `observability/` | collector, Tempo, Prometheus, Grafana, built from `infra/observability` | with `platform` |
 | `migrations/` | one Job per service: `alembic upgrade head`, or `migrate` for seat-hold; and RabbitMQ's policies (`infra/rabbitmq/policies.sh`) | then; waits for every Job to complete |
 | `seed/` | catalog's demo data, a Job | then |
@@ -34,6 +34,12 @@ the edge certificate, so reading the repository does not let anyone forge a toke
 fixed secret keeps it (the generation runs only when the Secret is absent); `kubectl -n ticketing delete secret
 gateway` once, then deploy, replaces it with a random one. The policies are ingress-only, an L4 rule sees a port not a
 path, and compose has no equivalent: what this does and does not close is in ADR 0019.
+
+kindnet, kind's network plugin, enforces the policies and fails open: when it cannot keep up, everything passes, and
+nothing alerts. `deploy.sh` raises its limits to 1 CPU and 200Mi. If new pods time out or answer 503 for their first
+seconds, look at it first: `kubectl -n kube-system logs daemonset/kindnet` with `failed to set verdict`, or `elapsed`
+of seconds in `Syncing nftables rules` (milliseconds are normal). `kubectl -n kube-system rollout restart
+daemonset/kindnet` cured it (TIK-136).
 
 Kubernetes keeps no order between resources; `deploy.sh` does what `depends_on` did in compose. Every deploy tags the
 images with the commit (and a timestamp when `services/` has local changes), so a Deployment sees a new image and
