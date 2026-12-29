@@ -66,6 +66,12 @@ class UpstreamSettings(BaseModel):
     TIMEOUT_SECONDS: float = 3
 
 
+class AuthSettings(BaseModel):
+    # Public halves of the key the gateway signs the user with, as the `x` of a JWK.
+    # Only the API needs them, and it does not start without one (core/user.py).
+    USER_TOKEN_PUBLIC_KEYS: list[str] = []
+
+
 class SagaSettings(BaseModel):
     # Which saga runs a new order; an order keeps its engine (ADR 0018).
     ENGINE: Literal["builtin", "temporal"] = "builtin"
@@ -117,6 +123,7 @@ class Settings(BaseSettings):
     REPLICATION: ReplicationSettings = ReplicationSettings()
     VACUUM: VacuumSettings = VacuumSettings()
     LOGGING: LoggingSettings = LoggingSettings()
+    AUTH: AuthSettings = AuthSettings()
     RABBITMQ: RabbitMQSettings = RabbitMQSettings()
     OUTBOX: OutboxSettings = OutboxSettings()
     UPSTREAMS: UpstreamSettings = UpstreamSettings()

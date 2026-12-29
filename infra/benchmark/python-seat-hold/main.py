@@ -10,6 +10,7 @@ from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
 import asyncpg
+import jwt
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
@@ -17,6 +18,10 @@ from pydantic import BaseModel
 
 TTL_SECONDS = float(os.environ.get("HOLDS__TTL_SECONDS", "300"))
 MAX_SEATS = 10
+USER_TOKEN_KEYS = [
+    jwt.PyJWK({"kty": "OKP", "crv": "Ed25519", "x": key})
+    for key in json.loads(os.environ["AUTH__USER_TOKEN_PUBLIC_KEYS"])
+]
 TAKE_SEATS = """
 INSERT INTO holds (event_id, seat_id, hold_id, owner_id, expires_at)
 SELECT $1, requested.seat_id, $2, $3, now() + make_interval(secs => $4)
@@ -69,6 +74,24 @@ async def validation_error(_: Request, exc: RequestValidationError) -> JSONRespo
     return error(422, "validation_error", str(exc.errors()[0]["msg"]), [])
 
 
+def user_of(request: Request) -> str | None:
+    for key in USER_TOKEN_KEYS:
+        try:
+            claims = jwt.decode(
+                request.headers.get("x-user-token", ""),
+                key,
+                algorithms=["EdDSA"],
+                audience="ticketing-services",
+                options={"require": ["aud", "exp", "sub"]},
+            )
+        except jwt.InvalidSignatureError:
+            continue
+        except jwt.InvalidTokenError:
+            return None
+        return claims["sub"]
+    return None
+
+
 def validate(seat_ids: list[uuid.UUID]) -> str | None:
     if not seat_ids:
         return "seat_ids is empty"
@@ -94,7 +117,7 @@ async def hold_seats(
 
 @app.post("/api/v1/holds", status_code=201, response_model=None)
 async def create_hold(request: Request, body: HoldIn) -> dict | JSONResponse:
-    owner_id = request.headers.get("x-user-id")
+    owner_id = user_of(request)
     if not owner_id:
         return error(401, "unauthorized", "Authentication required", [])
     if message := validate(body.seat_ids):
@@ -116,7 +139,7 @@ async def create_hold(request: Request, body: HoldIn) -> dict | JSONResponse:
 
 @app.delete("/api/v1/holds/{hold_id}", status_code=204, response_model=None)
 async def release_hold(request: Request, hold_id: uuid.UUID) -> Response:
-    owner_id = request.headers.get("x-user-id")
+    owner_id = user_of(request)
     if not owner_id:
         return error(401, "unauthorized", "Authentication required", [])
     await request.app.state.pool.execute(

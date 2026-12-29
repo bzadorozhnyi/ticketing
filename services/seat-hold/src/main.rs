@@ -7,6 +7,7 @@ use seat_hold::core::settings::Settings;
 use seat_hold::core::shutdown::shutdown_signal;
 use seat_hold::core::telemetry::init as telemetry;
 use seat_hold::core::telemetry::metrics::metrics;
+use seat_hold::core::user_token::UserTokenVerifier;
 use seat_hold::holds::cleanup_job;
 use seat_hold::holds::use_cases::cleanup_expired_holds::CleanupExpiredHoldsUseCase;
 use tokio::net::TcpListener;
@@ -17,6 +18,7 @@ async fn main() -> Result<(), Box<dyn Error + Send + Sync>> {
     let telemetry = telemetry::init()?;
     let settings = Settings::from_env()?;
     logging::init(&settings.logging)?;
+    let user_tokens = UserTokenVerifier::new(&settings.auth.user_token_public_keys)?;
 
     let db = build_pool(&settings);
     metrics().observe_pool(db.clone());
@@ -30,6 +32,7 @@ async fn main() -> Result<(), Box<dyn Error + Send + Sync>> {
     let state = AppState {
         db,
         holds: settings.holds,
+        user_tokens,
     };
     let public_listener = TcpListener::bind(("0.0.0.0", settings.port)).await?;
     let internal_listener = TcpListener::bind(("0.0.0.0", settings.internal_port)).await?;

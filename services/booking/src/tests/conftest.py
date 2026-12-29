@@ -15,8 +15,10 @@ ALEMBIC_INI_PATH = Path(__file__).resolve().parent.parent / "alembic.ini"
 # straight off os.environ, so whatever it sees has to already be correct by
 # the time it is first imported.
 from tests.helpers.env import load_dotenv_into_environ  # noqa: E402
+from tests.helpers.user_token import accept_dev_key  # noqa: E402
 
 load_dotenv_into_environ(".env.test", "../.env.test")
+accept_dev_key()
 
 # Property tests: 100 examples by default and in CI;
 # `pytest --hypothesis-profile=thorough` for a long local run.

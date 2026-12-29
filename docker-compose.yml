@@ -66,6 +66,8 @@ x-seat-hold: &seat-hold
     DB__NAME: seat_hold_db
     DB__HOST: seat-hold-db
     OTEL_SERVICE_NAME: seat-hold
+    # The public half of the gateway's development key (ADR 0020).
+    AUTH__USER_TOKEN_PUBLIC_KEYS: '["JnylMXfD2egY4SddfJVwwkkRdrf1s6rPU_UeBUbtEzc"]'
 
 services:
   rabbitmq:
@@ -228,6 +230,8 @@ services:
       OTEL_SERVICE_NAME: booking
       # The saga engine of new orders: `SAGA_ENGINE=temporal docker compose --profile temporal up` (ADR 0018).
       SAGA__ENGINE: ${SAGA_ENGINE:-builtin}
+      # The public half of the gateway's development key (ADR 0020).
+      AUTH__USER_TOKEN_PUBLIC_KEYS: '["JnylMXfD2egY4SddfJVwwkkRdrf1s6rPU_UeBUbtEzc"]'
     healthcheck: *ready-check
     depends_on:
       booking-migrate: { condition: service_completed_successfully }

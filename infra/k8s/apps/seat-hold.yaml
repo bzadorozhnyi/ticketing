@@ -31,6 +31,7 @@ spec:
             - containerPort: 8001
           envFrom:
             - configMapRef: { name: seat-hold }
+            - configMapRef: { name: user-token-keys }
             - configMapRef: { name: telemetry }
           env:
             - name: OTEL_SERVICE_NAME

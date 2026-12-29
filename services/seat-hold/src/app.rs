@@ -1,5 +1,5 @@
 use axum::Router;
-use axum::extract::DefaultBodyLimit;
+use axum::extract::{DefaultBodyLimit, FromRef};
 use axum::handler::Handler;
 use axum::middleware::from_fn;
 use axum::routing::get;
@@ -9,6 +9,7 @@ use crate::core::errors::ServiceError;
 use crate::core::health;
 use crate::core::settings::HoldSettings;
 use crate::core::telemetry::request::trace_request;
+use crate::core::user_token::UserTokenVerifier;
 use crate::routes;
 
 const MAX_BODY_BYTES: usize = 64 * 1024;
@@ -17,6 +18,13 @@ const MAX_BODY_BYTES: usize = 64 * 1024;
 pub struct AppState<D: DbPool> {
     pub db: D,
     pub holds: HoldSettings,
+    pub user_tokens: UserTokenVerifier,
+}
+
+impl<D: DbPool> FromRef<AppState<D>> for UserTokenVerifier {
+    fn from_ref(state: &AppState<D>) -> Self {
+        state.user_tokens.clone()
+    }
 }
 
 pub fn build_app<D: DbPool>(state: AppState<D>) -> Router {

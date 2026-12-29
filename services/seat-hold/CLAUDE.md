@@ -36,6 +36,7 @@ docker compose up -d --wait --build              # db -> seat-hold-migrate -> se
 |---|---|---|
 | `DB__HOST`, `DB__NAME`, `DB__USER`, `DB__PASS` | required | Postgres connection |
 | `DB__PORT` | 5432 | Postgres port |
+| `AUTH__USER_TOKEN_PUBLIC_KEYS` | none | JSON list of the gateway's public keys, each the `x` of a JWK (32 bytes in base64url); the service does not start without one, `migrate` needs none |
 | `POOL__MAX_CONNECTIONS` | 10 | connection pool size |
 | `POOL__ACQUIRE_TIMEOUT_SECONDS` | 5 | wait for a connection; `/ready` fails after this time |
 | `POOL__LOCK_TIMEOUT_SECONDS` | 1 | Postgres `lock_timeout` of every service session: a statement waiting longer for a lock fails with 503; 0 turns it off |
@@ -78,7 +79,8 @@ docker compose up -d --wait --build              # db -> seat-hold-migrate -> se
   `let _span = db_span("INSERT", "holds");`; the context is attached to the task, so it needs no extra argument.
   The per-user lock shows as `SELECT pg_advisory_xact_lock`. Histograms are exponential. The resource has
   `service.instance.id`, set at start as in the gateway, so the collector exposes a `target_info` for seat-hold.
-- `POST /api/v1/holds` takes all seats or none, see ADR 0003. `X-User-Id` is the owner, set by the gateway from the token.
+- `POST /api/v1/holds` takes all seats or none, see ADR 0003. The owner is the user of `X-User-Token`, which the
+  gateway signs (ADR 0020, `core/user_token.rs`, `tests/user_token.rs`); a plain `X-User-Id` on the public port gets 401.
 - Before its transaction, `POST /api/v1/holds` reads who holds the seats and answers 409 at once when another user does:
   the insert's `ON CONFLICT` locks the row even to refuse, so refusals for a hot seat would queue on one lock and hold
   pooled connections. The read only refuses; the insert decides. A seat held by the same user goes the full way, so a repeat
@@ -92,6 +94,7 @@ docker compose up -d --wait --build              # db -> seat-hold-migrate -> se
   rolls it back, so it can be tried again. The same key with another request gets 422.
 - `GET /internal/v1/holds/{hold_id}`, `POST .../extend` and `.../confirm` are for booking. The gateway does not route `/internal`:
   a client must not confirm a hold without paying. Both are safe to repeat, and both answer 409 when the hold is gone.
+  They take the user from `X-User-Id` (`NamedUserId`): the saga calls minutes after the request, when a token has expired.
   They have a port of their own, 8001, which in the cluster only booking-saga may reach (ADR 0019): a `NetworkPolicy`
   matches a port, not a path. booking reads any 404 as "no such hold" and fails the order, so a route the saga calls
   moves in two releases: serve it in both places, then remove the old one (TIK-134).

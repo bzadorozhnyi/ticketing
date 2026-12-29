@@ -18,7 +18,7 @@ use crate::holds::use_cases::hold_seats::HoldSeatsUseCase;
     tag = "holds",
     request_body = HoldIn,
     params(
-        ("x-user-id" = String, Header, description = "Set by the gateway from the token"),
+        ("x-user-token" = String, Header, description = "The caller, signed by the gateway"),
         ("idempotency-key" = Option<String>, Header, description = "A repeat gets the first result"),
     ),
     responses(

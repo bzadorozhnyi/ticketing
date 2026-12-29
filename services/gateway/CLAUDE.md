@@ -127,8 +127,8 @@ Read from the environment with the `config` crate; a wrong value stops the start
 - `/health` and `/ready` do not check upstreams: the gateway stays in rotation and answers 503 for the broken route.
 - Every `/api` route needs a token (HS256, `exp` and `sub` required). A public route is an explicit exception:
   it is added in `app.rs` outside the `protected` router. `/health` and `/ready` are public.
-- Upstreams trust `X-User-Id`: it comes from the token `sub`; the client's value and the `Authorization` header never pass.
-- Holds, orders and `/mcp` also get `X-User-Token`, the user signed with `AUTH__USER_TOKEN_KEY` for one minute (ADR 0020). catalog
+- `X-User-Id` comes from the token `sub`; the client's value and the `Authorization` header never pass.
+- Holds, orders and `/mcp` also get `X-User-Token`, the user signed with `AUTH__USER_TOKEN_KEY` for one minute (ADR 0020): booking and seat-hold believe only that. catalog
   does not need it and never gets it. It is signed once per request, so a retry sends the same token.
 - A trace always starts here. Client `traceparent` and `tracestate` are dropped.
 - Telemetry (ADR 0006): a server span per request, named by method and route template, and a client span per attempt

@@ -26,6 +26,13 @@ For a direct call, `docker compose run --rm -p 8002:8000 booking` starts a secon
 docker compose up -d --wait --build                     # db -> booking-migrate -> booking
 ```
 
+## The caller
+
+The API takes the user from `X-User-Token`, which the gateway signs (ADR 0020, `core/user.py`), and does not start without
+`AUTH__USER_TOKEN_PUBLIC_KEYS`, a JSON list of public keys. The saga and the relay need none: they name the user to
+seat-hold's `/internal` with `X-User-Id`, minutes after the request, when a token has expired. Tests sign with the
+development key (`tests/helpers/user_token.py`).
+
 ## Telemetry
 
 See ADR 0006; `core/telemetry.py` follows catalog's. One trace per order, from the gateway to `confirmed`:

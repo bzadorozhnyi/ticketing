@@ -60,10 +60,10 @@ rights (a default service account reads no secrets). The node and the cluster ad
 - A forged token made with the repository's secret now returns 401 at the edge; a token issued by the running gateway
   still works. In compose the secret stays the known dev value, so a token forged there still works: see below.
 - **An L4 policy sees a port, not a path.** A caller allowed to reach a service reaches its `/internal` routes too.
-  seat-hold's port of its own takes `confirm` away from the gateway and the MCP server. Both can still name any user in
-  `X-User-Id`: read an order whose id they know, hold and release seats, place orders. A signed user
-  token takes that away from the MCP server; nothing here limits the gateway (ADR 0020). booking's saga can confirm a
-  hold without paying, which is its job.
+  seat-hold's port of its own takes `confirm` away from the gateway and the MCP server. Naming any user in
+  `X-User-Id`, to read an order whose id they know, hold seats or place orders, is no longer open to the MCP server,
+  since the services want a signed token; nothing here limits the gateway, which signs it (ADR 0020).
+  booking's saga can confirm a hold without paying, which is its job.
 - **A route another service calls moves in two releases.** booking reads any 404 as "no such hold" and fails the order
   for good, so seat-hold first served `/internal` on both ports, and left 8000 once every running saga called 8001.
 - **The policies are only as good as kindnet, and it fails open** (TIK-136). It checks each new connection in user
@@ -75,8 +75,13 @@ rights (a default service account reads no secrets). The node and the cluster ad
 - **A restart of kindnet ended that, with either CPU limit**: 0 of 744 with 1 CPU and with 0.1, and no failed request.
   What wore the old process down is not proven. A shortage of memory gives the same failure: in a cluster of its own,
   960 of 960 foreign connections passed with 24 MiB, with 1 CPU as with 0.1, and 0 of 960 with 200 MiB. The live
-  process sat at its 50 MiB limit, so `deploy.sh` raises the limits to 1 CPU and 200 MiB, and it uses 54 MiB. Whether
-  that holds for hours is not measured yet.
+  process sat at its 50 MiB limit, so `deploy.sh` raises the limits to 1 CPU and 200 MiB, and it uses 54 MiB.
+- **The limits do not help when the whole node is starved.** With them, and kindnet up for 2.8 hours, a Rust image built
+  on the same laptop during a deploy. Twice, for 6 and 4 seconds, a foreign pod reached all 13 targets, the databases and
+  seat-hold's `/internal` port included: 221 of 11,778 connections. kindnet logged `failed to set verdict` 22 times. The
+  rollout itself, after the build, let through 1, to a new gateway pod. A policy here is a strong barrier, not a guarantee.
+  This is accepted: it takes a build on the machine that runs the cluster, and the user's identity no longer rests on the
+  policies (ADR 0020). The databases and `/internal` do.
 - **A new pod is still open for a moment** with a healthy kindnet: in the last run a foreign pod opened 3 of 1,320
   connections to services as their pods restarted, and none of 1,320 to the stores, which did not restart. So a port
   that only one caller may use narrows access but does not guarantee it.

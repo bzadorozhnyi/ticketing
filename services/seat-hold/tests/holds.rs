@@ -6,6 +6,7 @@ use axum::http::StatusCode;
 use common::db::{TestPool, dead_pool};
 use common::factories::hold_factory;
 use common::service::{client, spawn_service, spawn_service_with};
+use common::user_token::user_token;
 use reqwest::Response;
 use seat_hold::core::db::DbPool;
 use seat_hold::core::settings::HoldSettings;
@@ -18,7 +19,7 @@ const USER: &str = "user-1";
 async fn post_hold(service: &str, user: Option<&str>, body: &Value) -> Response {
     let mut request = client().post(format!("{service}/api/v1/holds")).json(body);
     if let Some(user) = user {
-        request = request.header("x-user-id", user);
+        request = request.header("x-user-token", user_token(user));
     }
     request.send().await.expect("a service response")
 }

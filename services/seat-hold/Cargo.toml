@@ -8,6 +8,7 @@ publish = false
 [dependencies]
 axum = "0.8.9"
 config = { version = "0.15.27", default-features = false }
+jsonwebtoken = { version = "11.1.0", default-features = false, features = ["aws_lc_rs"] }
 opentelemetry = { version = "0.33.1", default-features = false, features = ["trace", "metrics", "futures"] }
 opentelemetry-otlp = { version = "0.33.1", default-features = false, features = ["http-proto", "reqwest-blocking-client", "trace", "metrics"] }
 opentelemetry_sdk = { version = "0.33.1", default-features = false, features = ["trace", "metrics"] }

@@ -55,9 +55,10 @@ Features are secondary; failure experiments and evidence are the point.
 See ADR 0005. booking and payment talk through RabbitMQ, with a transactional outbox on the sending side.
 Calls to seat-hold are synchronous HTTP. Delivery is at least once, so every consumer is idempotent.
 payment checks every minute over HTTP that each charge has its order in booking, and pages a person if not (ADR 0013).
-Services trust `X-User-Id` and `/internal` trusts its caller, so in the cluster a `NetworkPolicy` lets each service and
-store answer only its callers, and the gateway's token secret is generated there, not in the repository (ADR 0019,
-`infra/k8s/policies`). An L4 policy sees a port not a path; compose has no equivalent.
+booking and seat-hold take the user from `X-User-Token`, which the gateway signs (Ed25519) and mcp only passes on (ADR 0020);
+a new service that acts for a user checks it too. `/internal` trusts its caller and `X-User-Id`, so in the cluster a
+`NetworkPolicy` lets each service and store answer only its callers (ADR 0019, `infra/k8s/policies`). The gateway's keys are
+generated there, not in the repository. An L4 policy sees a port not a path; compose has no equivalent.
 Queue declarations in code carry only the name, durability and type. Everything else (dead letters, delivery limits, TTL,
 max length) is a policy in `infra/rabbitmq/policies.sh`, applied by the `rabbitmq-policies` service in compose and a Job in
 the cluster: a queue's arguments cannot change once it exists (PRECONDITION_FAILED). The payment commands queue predates

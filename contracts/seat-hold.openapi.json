@@ -17,9 +17,9 @@
         "operationId": "create_hold",
         "parameters": [
           {
-            "name": "x-user-id",
+            "name": "x-user-token",
             "in": "header",
-            "description": "Set by the gateway from the token",
+            "description": "The caller, signed by the gateway",
             "required": true,
             "schema": {
               "type": "string"
@@ -115,9 +115,9 @@
             }
           },
           {
-            "name": "x-user-id",
+            "name": "x-user-token",
             "in": "header",
-            "description": "Set by the gateway from the token",
+            "description": "The caller, signed by the gateway",
             "required": true,
             "schema": {
               "type": "string"

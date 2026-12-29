@@ -3,12 +3,12 @@
 Next ticket: TIK-137
 
 ## In progress
-- [ ] TIK-136 Infra: network policies that hold under load; kindnet fails open when it cannot keep up. Limits raised; left: repeat the attack after hours of uptime
-- [ ] TIK-135 The gateway signs the user, booking and seat-hold check it, so a compromised mcp cannot name any user (ADR 0020). Sent since release 1; left: require it
 
 ## To do
 
 ## Done
+- [x] TIK-135 The gateway signs the user, booking and seat-hold check it, so a compromised mcp cannot name any user (ADR 0020)
+- [x] TIK-136 Infra: network policies that hold under load: kindnet limits raised; that they open when the node is starved is accepted as a known limit (ADR 0019)
 - [x] TIK-134 Seat-hold: `/internal` on a port of its own, which only booking-saga may reach
 - [x] TIK-133 Infra: network policies and a generated gateway secret; attack from a pod reproduced and closed (ADR 0019)
 - [x] TIK-1 Catalog: service skeleton (M1)

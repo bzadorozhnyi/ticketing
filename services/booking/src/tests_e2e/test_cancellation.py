@@ -18,6 +18,7 @@ from core.db import async_session, engine
 from main import app
 from orders.dto.messages import ChargeStatus
 from orders.models.order import Order, SagaStep
+from tests.helpers.user_token import user_token
 from tests_e2e.helpers import USER, create_order, load
 from tests_e2e.test_saga_finish import charge_result, deliver
 
@@ -87,7 +88,7 @@ async def test_an_order_whose_client_left_is_still_made_and_found_by_its_key(liv
     made for nobody, and the key, which POST /orders requires, finds it again."""
     key = str(uuid.uuid4())
     body = {"hold_id": str(uuid.uuid4()), "payment_token": "tok_ok"}
-    headers = {"X-User-Id": USER, "Idempotency-Key": key}
+    headers = {"X-User-Token": user_token(USER), "Idempotency-Key": key}
     async with engine.connect() as blocker:
         await blocker.execute(
             text(

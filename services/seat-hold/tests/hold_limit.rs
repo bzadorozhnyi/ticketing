@@ -4,6 +4,7 @@ use axum::http::StatusCode;
 use common::db::TestPool;
 use common::factories::hold_factory;
 use common::service::{client, spawn_service_with};
+use common::user_token::user_token;
 use reqwest::Response;
 use seat_hold::core::settings::HoldSettings;
 use serde_json::{Value, json};
@@ -24,7 +25,7 @@ async fn hold(service: &str, user: &str, event_id: Uuid, count: usize) -> Respon
     let seat_ids: Vec<Uuid> = (0..count).map(|_| Uuid::now_v7()).collect();
     client()
         .post(format!("{service}/api/v1/holds"))
-        .header("x-user-id", user)
+        .header("x-user-token", user_token(user))
         .json(&json!({"event_id": event_id, "seat_ids": seat_ids}))
         .send()
         .await

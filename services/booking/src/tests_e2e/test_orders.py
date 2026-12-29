@@ -9,6 +9,7 @@ from sqlalchemy import func, select
 
 from core.db import async_session
 from orders.models.order import Order
+from tests.helpers.user_token import user_token
 
 pytestmark = pytest.mark.anyio
 
@@ -34,7 +35,7 @@ def create(client: AsyncClient, *, hold_id: uuid.UUID, key: str, user: str = "us
     return client.post(
         ORDERS_URL,
         json={"hold_id": str(hold_id), "payment_token": "tok_ok"},
-        headers={"Idempotency-Key": key, "X-User-Id": user},
+        headers={"Idempotency-Key": key, "X-User-Token": user_token(user)},
     )
 
 

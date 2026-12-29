@@ -7,6 +7,7 @@ use std::time::Duration;
 
 use axum::http::StatusCode;
 use common::service::{client, spawn_service};
+use common::user_token::user_token;
 use seat_hold::core::db::with_session_limits;
 use seat_hold::core::settings::{HoldSettings, PoolSettings};
 use seat_hold::holds::dto::hold::NewHold;
@@ -46,7 +47,7 @@ async fn service_with_limits(pool: &PgPool, settings: PoolSettings) -> (String, 
 async fn attempt(service: String, event_id: Uuid, owner: String, seat_ids: Vec<Uuid>) -> Attempt {
     let response = client()
         .post(format!("{service}/api/v1/holds"))
-        .header("x-user-id", &owner)
+        .header("x-user-token", user_token(&owner))
         .json(&json!({"event_id": event_id, "seat_ids": seat_ids}))
         .send()
         .await
@@ -240,7 +241,7 @@ async fn concurrent_repeats_with_one_key_hold_once(pool: PgPool) {
         tasks.spawn(async move {
             let response = client()
                 .post(url)
-                .header("x-user-id", "user-1")
+                .header("x-user-token", user_token("user-1"))
                 .header("idempotency-key", "one-key")
                 .json(&json!({"event_id": event_id, "seat_ids": [seat_id]}))
                 .send()

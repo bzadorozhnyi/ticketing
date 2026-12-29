@@ -9,6 +9,7 @@ use std::time::Duration;
 
 use axum::http::StatusCode;
 use common::service::{client, spawn_service};
+use common::user_token::user_token;
 use seat_hold::core::db::with_session_limits;
 use seat_hold::core::settings::PoolSettings;
 use serde_json::{Value, json};
@@ -83,7 +84,7 @@ async fn hold_with_key(
 ) -> Option<(StatusCode, Value)> {
     let mut request = client()
         .post(format!("{service}/api/v1/holds"))
-        .header("x-user-id", OWNER)
+        .header("x-user-token", user_token(OWNER))
         .json(&json!({"event_id": event_id, "seat_ids": [seat_id]}));
     if let Some(key) = key {
         request = request.header("idempotency-key", key);

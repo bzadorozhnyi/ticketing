@@ -122,12 +122,24 @@ impl Default for HoldSettings {
     }
 }
 
+/// Checked by the server at its start and not here: `migrate` reads these settings too and
+/// needs no key.
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(default)]
+pub struct AuthSettings {
+    /// Public halves of the gateway's key, a JSON list of base64url values.
+    #[serde(deserialize_with = "json_list")]
+    pub user_token_public_keys: Vec<String>,
+}
+
 #[derive(Clone, Deserialize)]
 pub struct Settings {
     #[serde(default = "default_port")]
     pub port: u16,
     #[serde(default = "default_internal_port")]
     pub internal_port: u16,
+    #[serde(default)]
+    pub auth: AuthSettings,
     pub db: DbSettings,
     #[serde(default)]
     pub pool: PoolSettings,
@@ -169,6 +181,10 @@ where
     String::deserialize(deserializer)?
         .parse()
         .map_err(D::Error::custom)
+}
+
+fn json_list<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Vec<String>, D::Error> {
+    serde_json::from_str(&String::deserialize(deserializer)?).map_err(D::Error::custom)
 }
 
 fn seconds<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Duration, D::Error> {

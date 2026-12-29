@@ -54,10 +54,10 @@ In the kind cluster an Envoy edge terminates TLS and HTTP/2 in front of the gate
 | 💳 payment | Python, FastAPI | Mock payment provider with fault injection; idempotent charges and refunds from RabbitMQ; pages a person when a charge has no order |
 | 🤖 mcp | Python, MCP SDK | The public API as MCP tools for an LLM agent, behind the gateway at `/mcp` |
 
-Each service owns its database. The gateway checks who the caller is and passes the user in `X-User-Id`;
-a service decides what that user may do. Services trust this header, so in the cluster a `NetworkPolicy` lets each
-one answer only the callers it has, and the gateway's token secret is generated in the cluster, not kept in the
-repository ([ADR 0019](docs/adr/0019-network-policies.md)). In compose there is no such barrier, so there every
+Each service owns its database. The gateway checks who the caller is and passes the user in a token it signs
+([ADR 0020](docs/adr/0020-signed-user-token.md)); a service checks it and decides what that user may do. In the cluster a
+`NetworkPolicy` lets each service and store answer only the callers it has, and the gateway's keys are generated there,
+not kept in the repository ([ADR 0019](docs/adr/0019-network-policies.md)). In compose there is no such barrier, so there every
 service and store is open to any container: a documented limit.
 
 ## 🧰 What is in it
@@ -103,7 +103,8 @@ Each line links to the decision or the evidence. Numbers are from one laptop.
 - The whole system on kind in one script: rolling updates with no failed request, pods killed under load with none
   failing, an autoscaler under a spike, an Envoy Gateway edge with TLS and HTTP/2 ([ADR 0009](docs/adr/0009-kubernetes-on-kind.md), [ADR 0011](docs/adr/0011-envoy-gateway-at-the-edge.md)).
 - The trust between services tested by attacking it from a pod of its own, then closed with network policies and a
-  generated token secret; what an L4 policy cannot close spelled out ([ADR 0019](docs/adr/0019-network-policies.md), TIK-133).
+  generated token secret; what they cannot close, a compromised MCP server naming any user, taken
+  away by a token the gateway signs, with its key replaced under load ([ADR 0019](docs/adr/0019-network-policies.md), [ADR 0020](docs/adr/0020-signed-user-token.md)).
 
 **🤖 LLM in the backend**
 - An MCP server: an agent finds events, holds seats and orders, while the user, not the model, confirms a payment
