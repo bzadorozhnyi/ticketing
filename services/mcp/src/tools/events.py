@@ -57,10 +57,10 @@ async def search_events(ctx: ToolContext, query: str = "") -> EventsFound:
     wanted = query.casefold()
     catalog = upstreams_of(ctx).catalog
     found: list[EventSummary] = []
-    for page in range(MAX_PAGES):
-        events = await catalog.list_events(limit=PAGE_SIZE, offset=page * PAGE_SIZE)
-        found += [summary_of(e) for e in events if wanted in searchable(e)]
-        if len(found) >= MAX_FOUND or len(events) < PAGE_SIZE:
+    for page in range(1, MAX_PAGES + 1):
+        body = await catalog.list_events(page=page, page_size=PAGE_SIZE)
+        found += [summary_of(e) for e in body["results"] if wanted in searchable(e)]
+        if len(found) >= MAX_FOUND or body["next_page"] is None:
             break
     return EventsFound(events=found[:MAX_FOUND])
 

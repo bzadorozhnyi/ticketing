@@ -1,12 +1,13 @@
 # Board
 
-Next ticket: TIK-137
+Next ticket: TIK-144
 
 ## In progress
 
 ## To do
 
 ## Done
+- [x] TIK-143 Catalog: the list of events is paginated with `count`, `next_page`, `previous_page` and `results`; mcp reads it (M12)
 - [x] TIK-135 The gateway signs the user, booking and seat-hold check it, so a compromised mcp cannot name any user (ADR 0020)
 - [x] TIK-136 Infra: network policies that hold under load: kindnet limits raised; that they open when the node is starved is accepted as a known limit (ADR 0019)
 - [x] TIK-134 Seat-hold: `/internal` on a port of its own, which only booking-saga may reach

@@ -2,7 +2,7 @@ import uuid
 from typing import Annotated
 
 from fastapi import Depends
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
 
@@ -23,6 +23,10 @@ class EventRepository:
             .offset(offset)
         )
         return list(result.scalars().all())
+
+    async def count(self) -> int:
+        result = await self.session.execute(select(func.count()).select_from(Event))
+        return result.scalar_one()
 
     async def get_by_id(self, *, event_id: uuid.UUID) -> Event | None:
         result = await self.session.execute(

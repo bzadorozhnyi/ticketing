@@ -1,2 +1,3 @@
-GET /api/v1/events/{event_id}/sections removed the required property `sections/items/available_count` from the response with the `200` status
-GET /api/v1/events/{event_id}/sections/{section_id}/availability api path removed without deprecation
+GET /api/v1/events removed the required property `items` from the response with the `200` status
+GET /api/v1/events removed the required property `limit` from the response with the `200` status
+GET /api/v1/events removed the required property `offset` from the response with the `200` status

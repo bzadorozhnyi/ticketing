@@ -9,7 +9,12 @@ from fastapi import status
 async def test_list_events_empty(async_client):
     response = await async_client.get("/api/v1/events")
     assert response.status_code == status.HTTP_200_OK
-    assert response.json() == {"items": [], "limit": 50, "offset": 0}
+    assert response.json() == {
+        "count": 0,
+        "next_page": None,
+        "previous_page": None,
+        "results": [],
+    }
 
 
 @pytest.mark.anyio
@@ -20,7 +25,7 @@ async def test_list_events_ordered_by_starts_at(async_client, event_factory):
 
     response = await async_client.get("/api/v1/events")
     assert response.status_code == status.HTTP_200_OK
-    ids = [item["id"] for item in response.json()["items"]]
+    ids = [item["id"] for item in response.json()["results"]]
     assert ids == [str(sooner.id), str(later.id)]
 
 
@@ -29,7 +34,7 @@ async def test_list_events_includes_venue(async_client, event_factory):
     event = await event_factory()
 
     response = await async_client.get("/api/v1/events")
-    venue = response.json()["items"][0]["venue"]
+    venue = response.json()["results"][0]["venue"]
     assert venue == {
         "id": str(event.venue.id),
         "name": event.venue.name,
@@ -48,19 +53,71 @@ async def test_list_events_breaks_starts_at_ties_by_id(
         await event_factory(id=event_id, venue=venue, starts_at=starts_at)
 
     seen = []
-    for offset in range(0, 4, 2):
+    for page in (1, 2):
         response = await async_client.get(
-            "/api/v1/events", params={"limit": 2, "offset": offset}
+            "/api/v1/events", params={"page": page, "page_size": 2}
         )
-        seen += [item["id"] for item in response.json()["items"]]
+        seen += [item["id"] for item in response.json()["results"]]
 
     assert seen == [str(event_id) for event_id in ids]
 
 
 @pytest.mark.anyio
 @pytest.mark.parametrize(
-    "params", [{"limit": 0}, {"limit": 101}, {"offset": -1}], ids=str
+    "params",
+    [{"page_size": 0}, {"page_size": 101}, {"page": 0}, {"page": 1_000_001}],
+    ids=str,
 )
 async def test_list_events_rejects_invalid_pagination(async_client, params):
     response = await async_client.get("/api/v1/events", params=params)
     assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("events", [4, 5])
+async def test_following_next_page_reads_every_event_once(
+    async_client, event_factory, events
+):
+    created = {str((await event_factory()).id) for _ in range(events)}
+
+    seen = []
+    pages = 0
+    url = "/api/v1/events?page_size=2"
+    while url is not None:
+        body = (await async_client.get(url)).json()
+        assert body["count"] == events
+        assert body["results"]
+        seen += [item["id"] for item in body["results"]]
+        pages += 1
+        url = body["next_page"]
+
+    assert len(seen) == events
+    assert set(seen) == created
+    assert pages == (events + 1) // 2
+
+
+@pytest.mark.anyio
+async def test_page_links_are_relative_and_keep_the_page_size(
+    async_client, event_factory
+):
+    for _ in range(3):
+        await event_factory()
+
+    response = await async_client.get(
+        "/api/v1/events", params={"page": 2, "page_size": 1}
+    )
+
+    assert response.json()["next_page"] == "/api/v1/events?page_size=1&page=3"
+    assert response.json()["previous_page"] == "/api/v1/events?page_size=1&page=1"
+
+
+@pytest.mark.anyio
+async def test_a_page_past_the_end_is_empty(async_client, event_factory):
+    await event_factory()
+
+    response = await async_client.get("/api/v1/events", params={"page": 1_000_000})
+
+    assert response.status_code == status.HTTP_200_OK
+    assert response.json()["count"] == 1
+    assert response.json()["next_page"] is None
+    assert response.json()["results"] == []

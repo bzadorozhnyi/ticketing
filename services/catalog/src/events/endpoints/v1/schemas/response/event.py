@@ -4,6 +4,7 @@ from typing import Self
 
 from pydantic import BaseModel
 
+from core.pagination import Paginated
 from events.dto.event import EventDTO
 from venues.dto.venue import VenueDTO
 
@@ -38,7 +39,5 @@ class EventOut(BaseModel):
         )
 
 
-class EventListOut(BaseModel):
-    items: list[EventOut]
-    limit: int
-    offset: int
+class EventPageOut(Paginated[EventOut]):
+    pass

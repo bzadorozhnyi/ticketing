@@ -7,13 +7,13 @@ class CatalogClient:
     def __init__(self, *, http: HttpClient):
         self.http = http
 
-    async def list_events(self, *, limit: int, offset: int) -> list[dict[str, Any]]:
+    async def list_events(self, *, page: int, page_size: int) -> dict[str, Any]:
         _, body, _ = await self.http.request(
             method="GET",
             path="/api/v1/events",
-            params={"limit": limit, "offset": offset},
+            params={"page": page, "page_size": page_size},
         )
-        return body["items"]
+        return body
 
     async def get_sections(self, *, event_id: str) -> dict[str, Any] | None:
         status, body, _ = await self.http.request(
