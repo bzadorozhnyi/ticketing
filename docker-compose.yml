@@ -132,7 +132,7 @@ services:
       UPSTREAMS__BOOKING_URL: http://booking:8000
       UPSTREAMS__MCP_URL: http://mcp:8000
       OTEL_SERVICE_NAME: gateway
-    ports: ["8000:8000"]
+    ports: ["${GATEWAY_PORT:-8000}:8000"]
     healthcheck: *rust-ready-check
     depends_on: [valkey]
 

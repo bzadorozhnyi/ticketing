@@ -5,8 +5,14 @@ Next ticket: TIK-144
 ## In progress
 
 ## To do
+- [ ] TIK-138 Frontend: oxlint, oxfmt, Vitest, pre-commit and CI (M12, lessons 7-8)
+- [ ] TIK-139 Frontend: React components and state, choosing seats (M12, lessons 9-11)
+- [ ] TIK-140 Frontend: hooks, the hold timer, the first request through the Vite proxy (M12, lessons 12-14)
+- [ ] TIK-141 Frontend: structure (ADR 0021) and libraries, the whole purchase (M12, lessons 15-21)
+- [ ] TIK-142 Frontend: Playwright over the purchase, review of a flawed pull request (M12, lessons 22-23)
 
 ## Done
+- [x] TIK-137 Frontend: the rule change, the skeleton, TypeScript basics (M12, lessons 1-6)
 - [x] TIK-143 Catalog: the list of events is paginated with `count`, `next_page`, `previous_page` and `results`; mcp reads it (M12)
 - [x] TIK-135 The gateway signs the user, booking and seat-hold check it, so a compromised mcp cannot name any user (ADR 0020)
 - [x] TIK-136 Infra: network policies that hold under load: kindnet limits raised; that they open when the node is starved is accepted as a known limit (ADR 0019)
