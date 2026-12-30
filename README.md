@@ -207,6 +207,7 @@ Repository layout:
 
 ```
 services/<name>/    one directory per service
+frontend/           web client, React and TypeScript (in progress)
 contracts/          generated OpenAPI per service
 infra/              compose helpers, Kubernetes (kind), observability, benchmarks, CI scripts
 docs/               board, ADRs, claims, learnings
@@ -228,3 +229,4 @@ docs/               board, ADRs, claims, learnings
 | M9 | Temporal as a second saga engine | 🧪 Experiment, measured |
 | M10 | Property-based and stateful testing | ✅ Done |
 | M11 | Cancellation and deadlines | ✅ Done |
+| M12 | Frontend: React and TypeScript, learned lesson by lesson | 🚧 In progress |

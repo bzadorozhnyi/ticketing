@@ -20,3 +20,6 @@ target/
 
 # Hypothesis keeps the examples it found here, to replay them first.
 .hypothesis/
+
+# Node
+node_modules/

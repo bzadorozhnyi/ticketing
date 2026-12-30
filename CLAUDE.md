@@ -48,7 +48,9 @@ Features are secondary; failure experiments and evidence are the point.
   each Rust component needs an ADR justifying Rust plus an honest benchmark against a Python baseline.
 - Each service owns its database. No shared tables, no cross-service DB access.
 - A periodic/background job (hold expiry, stuck-saga recovery) lives inside the owning service and must be flagged to the user.
-- No frontend. Simple auth at the gateway only.
+- Simple auth at the gateway only.
+- One frontend, `frontend/` (React + TypeScript), built to learn how to review such code. It talks only to the
+  gateway's public API. The backend does not change for it without a separate decision.
 
 ## Inter-service communication
 
@@ -91,6 +93,7 @@ sampling (ADR 0010). A failure the code catches marks its span with `mark_span_f
 
 ```
 services/<name>/        one directory per service, self-contained (own dependencies, Dockerfile, tests, CLAUDE.md)
+frontend/               the web client (React + TypeScript), see Frontend
 contracts/              generated OpenAPI per service (code-first, see ADR 0001)
 infra/                  repository scripts, compose helpers, benchmarks, observability, k8s (kind, see infra/k8s/README.md)
 docs/BOARD.md           task board (TIK-<n> tickets)
@@ -204,6 +207,17 @@ src/
 - Test data: factories built with `bon` (added with the first entity).
 - Gateway tests run against a real axum server started inside the test (real sockets, no mock library),
   and the path through real services is checked in the running compose stack.
+
+## Frontend
+
+- Lesson by lesson: one topic, a small working step, 2-3 questions, then wait for the answers.
+  Explain from zero with Python analogies and say where they break. Leave part of the code to the user.
+- Decided tools: Node 24, pnpm (pinned in `package.json`), TypeScript 7 (`pnpm typecheck`), the Oxc tools oxlint and oxfmt.
+  Everything else: ask first.
+- `strict` TypeScript. No `any`, and no `as` to silence an error. Data from outside is checked at runtime.
+- The access token never reaches the browser's code: in development the Vite proxy adds it.
+  Nothing secret goes into a `VITE_*` variable, because it ends up in the bundle.
+- Structure and libraries: ADR 0021 (written in the architecture lesson).
 
 ## CI
 
