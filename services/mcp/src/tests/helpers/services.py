@@ -72,9 +72,21 @@ class FakeServices:
             }
             for n in range(150)
         ]
-        limit, offset = int(request.query["limit"]), int(request.query["offset"])
-        page = (fillers + items)[offset : offset + limit]
-        return web.json_response({"items": page, "limit": limit, "offset": offset})
+        events = fillers + items
+        page, page_size = int(request.query["page"]), int(request.query["page_size"])
+        end = page * page_size
+        return web.json_response(
+            {
+                "count": len(events),
+                "next_page": (
+                    f"{request.path}?page={page + 1}&page_size={page_size}"
+                    if end < len(events)
+                    else None
+                ),
+                "previous_page": None,
+                "results": events[end - page_size : end],
+            }
+        )
 
     async def sections(self, request: web.Request) -> web.Response:
         if request.match_info["event_id"] != EVENT:

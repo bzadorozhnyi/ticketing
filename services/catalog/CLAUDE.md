@@ -34,6 +34,13 @@ docker compose run --rm catalog python -m scripts.seed  # demo data
 `POST /internal/v1/events/{event_id}/price` is for booking: the amount of an order comes from here, never from a client.
 The gateway does not route `/internal`.
 
+## Pagination
+
+A list endpoint takes `PageParamsDep` (`page` from 1, `page_size` up to 100) and returns a subclass of `Paginated[...]`
+(`core/pagination.py`): `count`, `next_page`, `previous_page`, `results`. The endpoint builds the links, relative because
+the service does not know its address behind the gateway; the repository only counts and reads. The count and the page
+are two queries, so an event added between them may be in one and not in the other.
+
 ## Response cache
 
 See ADR 0016. `core/cache/` caches the seat map's response body in each process: `CacheStore` (interface),

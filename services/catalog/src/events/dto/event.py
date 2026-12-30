@@ -27,3 +27,8 @@ class EventDTO(BaseModel):
             currency=event.currency,
             venue=VenueDTO.from_model(event.venue),
         )
+
+
+class EventPageDTO(BaseModel):
+    events: list[EventDTO]
+    count: int

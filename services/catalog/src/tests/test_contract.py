@@ -47,7 +47,7 @@ def test_documented_statuses(path, expected):
     ("url", "expected"),
     [
         (f"/api/v1/events/{uuid.uuid4()}", NOT_FOUND),
-        ("/api/v1/events?limit=0", INVALID),
+        ("/api/v1/events?page=0", INVALID),
     ],
     ids=["not-found", "invalid"],
 )

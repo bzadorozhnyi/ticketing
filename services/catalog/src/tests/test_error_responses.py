@@ -76,11 +76,11 @@ async def test_unexpected_error_returns_500_without_leaking_details(
 
 @pytest.mark.anyio
 async def test_validation_error_uses_error_format(async_client):
-    response = await async_client.get("/api/v1/events", params={"limit": 0})
+    response = await async_client.get("/api/v1/events", params={"page": 0})
     assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
     body = response.json()
     assert body["code"] == "validation_error"
-    assert body["details"][0]["loc"] == ["query", "limit"]
+    assert body["details"][0]["loc"] == ["query", "page"]
 
 
 @pytest.mark.anyio
