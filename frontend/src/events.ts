@@ -34,7 +34,7 @@ function parseEventArray(value: unknown): TicketEvent[] {
     throw new TypeError(`Expected an array, got "${typeof value}"`);
   }
 
-  return value.map((item) => parseEvent(item))
+  return value.map((item) => parseEvent(item));
 }
 
 export function parseEventPage(value: unknown): Paginated<TicketEvent> {
@@ -44,6 +44,6 @@ export function parseEventPage(value: unknown): Paginated<TicketEvent> {
     count: readNumber(page, "count"),
     next_page: readStringOrNull(page, "next_page"),
     previous_page: readStringOrNull(page, "previous_page"),
-    results: parseEventArray(page["results"])
-  }
+    results: parseEventArray(page["results"]),
+  };
 }

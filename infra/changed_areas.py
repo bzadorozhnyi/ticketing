@@ -41,8 +41,8 @@ def touched_areas(paths: list[str], services: list[str]) -> set[str] | None:
             continue
         if parts[0] == "services" and parts[1] in services:
             areas.add(parts[1])
-        elif parts[0] == "contracts":
-            areas.add("contracts")
+        elif parts[0] in ("contracts", "frontend"):
+            areas.add(parts[0])
         elif path.startswith(f"{STUB}/"):
             areas.add("stub")
         elif path.startswith("infra/observability/"):
@@ -71,6 +71,7 @@ def plan(
         "rust": [f"services/{name}" for name in rust_services] + stub,
         "rust_services": [f"services/{name}" for name in rust_services],
         "images": sorted(python_services + rust_services),
+        "frontend": areas is None or "frontend" in areas,
         "contracts": areas is None or bool(python_services) or "contracts" in areas,
         "observability": areas is None or "observability" in areas,
         "k8s": areas is None or "k8s" in areas,
