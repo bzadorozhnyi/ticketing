@@ -215,7 +215,8 @@ src/
 - Decided tools: Node 24, pnpm (pinned in `package.json`), TypeScript 7 (`pnpm typecheck`), the Oxc tools oxlint
   (`pnpm lint`, with `oxlint-tsgolint` for the rules that need types) and oxfmt (`pnpm format`), Vitest on Vite (`pnpm test`).
   Everything else: ask first.
-- pre-commit runs oxfmt, oxlint and tsc. A lint rule is switched off in `.oxlintrc.json` with the reason beside it.
+- pre-commit checks the lock file and runs oxfmt, oxlint, tsc and the tests.
+  A lint rule is switched off in `.oxlintrc.json` with the reason beside it.
 - A test lives beside its module (`price.ts`, `price.test.ts`). `fetch` is replaced by a function that returns a real `Response`.
 - `strict` TypeScript. No `any`, and no `as` to silence an error. Data from outside is checked at runtime.
 - The access token never reaches the browser's code: in development the Vite proxy adds it.

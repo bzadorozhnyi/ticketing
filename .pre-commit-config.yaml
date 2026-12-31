@@ -54,6 +54,12 @@ repos:
         language: system
         files: ^(services/.*\.py|contracts/.*\.openapi\.json)$
         pass_filenames: false
+      - id: pnpm-lock
+        name: pnpm lock file is up to date
+        entry: pnpm --dir frontend install --frozen-lockfile --lockfile-only
+        language: system
+        files: ^frontend/(package\.json|pnpm-lock\.yaml)$
+        pass_filenames: false
       - id: oxfmt
         name: oxfmt
         entry: pnpm --dir frontend run format
@@ -71,4 +77,10 @@ repos:
         entry: pnpm --dir frontend run typecheck
         language: system
         files: ^frontend/.*\.(ts|tsx|json)$
+        pass_filenames: false
+      - id: vitest
+        name: vitest
+        entry: pnpm --dir frontend run test
+        language: system
+        files: ^frontend/.*\.(ts|tsx|js|json)$
         pass_filenames: false
