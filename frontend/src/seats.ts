@@ -11,5 +11,5 @@ export function seatsInRow(seats: Seat[], row: number): Seat[] {
 }
 
 export function groupByRow(seats: Seat[]): Map<number, Seat[]> {
-  return groupBy(seats, (x: Seat) => x.row)
+  return groupBy(seats, (x: Seat) => x.row);
 }

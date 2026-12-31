@@ -19,15 +19,15 @@ export function toOrderState(status: string, failureReason: string | null): Orde
 export function orderMessage(order: OrderState): string {
   switch (order.status) {
     case "pending":
-      return "Payment in progress"
+      return "Payment in progress";
     case "confirmed":
-      return "Tickets are yours"
+      return "Tickets are yours";
     case "failed":
       if (order.reason === "card_declined") {
         return "Your card was declined";
       }
-      return "Order failed"
+      return "Order failed";
     case "unknown":
-      return `Unknown order status: ${order.raw}`
+      return `Unknown order status: ${order.raw}`;
   }
 }

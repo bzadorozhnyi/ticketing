@@ -212,8 +212,11 @@ src/
 
 - Lesson by lesson: one topic, a small working step, 2-3 questions, then wait for the answers.
   Explain from zero with Python analogies and say where they break. Leave part of the code to the user.
-- Decided tools: Node 24, pnpm (pinned in `package.json`), TypeScript 7 (`pnpm typecheck`), the Oxc tools oxlint and oxfmt.
+- Decided tools: Node 24, pnpm (pinned in `package.json`), TypeScript 7 (`pnpm typecheck`), the Oxc tools oxlint
+  (`pnpm lint`, with `oxlint-tsgolint` for the rules that need types) and oxfmt (`pnpm format`), Vitest on Vite (`pnpm test`).
   Everything else: ask first.
+- pre-commit runs oxfmt, oxlint and tsc. A lint rule is switched off in `.oxlintrc.json` with the reason beside it.
+- A test lives beside its module (`price.ts`, `price.test.ts`). `fetch` is replaced by a function that returns a real `Response`.
 - `strict` TypeScript. No `any`, and no `as` to silence an error. Data from outside is checked at runtime.
 - The access token never reaches the browser's code: in development the Vite proxy adds it.
   Nothing secret goes into a `VITE_*` variable, because it ends up in the bundle.
@@ -226,6 +229,7 @@ GitHub Actions on pull requests into `main` and on pushes to `main` (`.github/wo
   vulnerabilities and packages PyPI marks archived, deprecated or quarantined. uv is pinned in CI, since `uv audit` is a preview.
 - Rust: `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`, `cargo test --release`.
 - `cargo-deny` for advisories and licenses (`services/gateway/deny.toml`).
+- Frontend: `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm test`.
 - `infra/check-contracts.sh` runs `oasdiff`: a breaking API change fails the build. A break made on purpose is listed in
   `infra/contracts/<service>.accepted` ("METHOD PATH" and the full text oasdiff prints, one line per error), so it is visible
   in the pull request. The file holds the latest such change; the next one replaces its lines.
@@ -235,7 +239,7 @@ GitHub Actions on pull requests into `main` and on pushes to `main` (`.github/wo
   `kind-cluster.yaml` (and Envoy Gateway's CRDs) accepts every object in a server-side dry run (an unknown field or invalid value fails).
 - All Docker images build, with the layers cached between runs.
 
-`infra/changed_areas.py` decides what runs in a pull request: only documentation is skipped, a service runs its own checks,
+`infra/changed_areas.py` decides what runs in a pull request: only documentation is skipped, a service or `frontend/` runs its own checks,
 and an unknown path runs everything. A push to `main` always runs everything. The only required check is `ci-passed`:
 a skipped job counts as success, a failed one fails it, so a new service needs no change in the repository settings.
 

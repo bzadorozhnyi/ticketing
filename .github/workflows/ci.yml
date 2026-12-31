@@ -17,6 +17,7 @@ jobs:
       rust: ${{ steps.areas.outputs.rust }}
       rust_services: ${{ steps.areas.outputs.rust_services }}
       images: ${{ steps.areas.outputs.images }}
+      frontend: ${{ steps.areas.outputs.frontend }}
       contracts: ${{ steps.areas.outputs.contracts }}
       observability: ${{ steps.areas.outputs.observability }}
       k8s: ${{ steps.areas.outputs.k8s }}
@@ -103,6 +104,29 @@ jobs:
         with:
           manifest-path: ${{ matrix.project }}/Cargo.toml
 
+  frontend:
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: pnpm/action-setup@v6.1.1
+        with:
+          package_json_file: frontend/package.json
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: "24"
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm format:check
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+
   contracts:
     needs: changes
     if: needs.changes.outputs.contracts == 'true'
@@ -148,7 +172,7 @@ jobs:
 
   ci-passed:
     if: always()
-    needs: [changes, python, rust, dependencies, contracts, observability, k8s, images]
+    needs: [changes, python, rust, dependencies, frontend, contracts, observability, k8s, images]
     runs-on: ubuntu-latest
     steps:
       - if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
